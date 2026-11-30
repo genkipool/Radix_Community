@@ -3,7 +3,7 @@ import {
     METHOD_PARAMS, RESISTANCE_SCORE, concentrationLevel,
     type Attack, type MethodFamily, type MethodKey, type Resistance,
 } from './votingMethods';
-import { fill, formatPct, formatShare } from './format';
+import { fill, formatPct, formatShare, formatXrd } from './format';
 import type { G } from '../components/GovernanceBadges';
 
 export type CompareDict = Partial<NonNullable<G['compare']>>;
@@ -14,6 +14,15 @@ export type SortState = { by: 'spread' | 'resistance'; dir: 'asc' | 'desc' } | n
 /** True when a voter row has been counted by the collector with positive XRD voting power. */
 export function isCountedVoter(v: Pick<VoterRow, 'votePower'>): boolean {
     return v.votePower !== null && Number(v.votePower) > 0;
+}
+
+/**
+ * True when the addresses a rule weighs hold visibly less XRD than everyone who voted
+ * (the quorum turnout), so the weighted-only figure is worth showing next to the quorum.
+ * Compared as displayed, so two figures that round to the same text are never shown twice.
+ */
+export function hasEligibleGap(r: { eligibleXrd: number; quorumXrd: number }, language: string): boolean {
+    return r.eligibleXrd < r.quorumXrd && formatXrd(r.eligibleXrd, language) !== formatXrd(r.quorumXrd, language);
 }
 
 /** Figures the rule texts quote, in the reader's locale. */

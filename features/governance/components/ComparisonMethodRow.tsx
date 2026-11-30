@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { concentrationLevel, type MethodResult } from '../lib/votingMethods';
 import { fill, formatPct, formatShare, formatXrd } from '../lib/format';
+import { hasEligibleGap } from '../lib/comparisonUtils';
 import { TONE } from './VoteParts';
 import type { G } from './GovernanceBadges';
 import { MethodGuideTrigger } from './MethodGuideModal';
@@ -232,9 +233,14 @@ function MethodDetail({ r, c, g, rule, attack, quorum, threshold, language, onOp
                         ) : '—'}
                     </DetailStatBox>
                     <DetailStatBox label={c.detail_quorum ?? ''} title={tip(c, 'detail_quorum')}>
-                        {quorum === null || r.counted === 0 ? '—' : (
+                        {quorum === null ? '—' : (
                             <span className={r.quorumMet ? 'text-[var(--color-accent)]' : 'text-amber-600 dark:text-amber-400'}>
                                 {fill(c.detail_quorum_value ?? '', { xrd: formatXrd(r.quorumXrd, language), quorum: formatXrd(quorum, language) })}
+                                {hasEligibleGap(r, language) && (
+                                    <span className="block text-xs font-normal text-[var(--color-text-muted)]">
+                                        {fill(c.detail_quorum_eligible ?? '', { xrd: formatXrd(r.eligibleXrd, language) })}
+                                    </span>
+                                )}
                             </span>
                         )}
                     </DetailStatBox>
@@ -269,7 +275,7 @@ function MethodDetail({ r, c, g, rule, attack, quorum, threshold, language, onOp
                 ) : (
                     <p className="flex items-start gap-2 rounded-xl border border-[var(--color-card-border)] bg-[var(--color-surface)] p-3 text-[13px] leading-relaxed text-[var(--color-text-secondary)]">
                         <Info className="size-4 mt-0.5 shrink-0 text-[var(--color-text-muted)]" />
-                        <span>{r.counted === 0 ? c.detail_nobody : election ? (c.election_decisive_note ?? '') : c.detail_no_quorum}</span>
+                        <span>{r.counted === 0 ? c.detail_nobody : election ? (c.election_decisive_note ?? '') : r.quorumMet === false ? c.detail_no_quorum : c.detail_no_decisive}</span>
                     </p>
                 )}
             </div>
@@ -387,7 +393,7 @@ export function MethodRow({ r, c, g, params, threshold, quorum, ageLoading, lang
                             shareTitle={tip(c, 'decisive_share', { pct: formatShare(d.count / Math.max(1, d.of), language), n: d.count.toLocaleString(language), of: d.of.toLocaleString(language) })}
                             language={language}
                         />
-                    ) : <span className="text-xs text-[var(--color-text-muted)] cursor-help" title={r.counted === 0 ? c.detail_nobody : c.detail_no_quorum}>—</span>}
+                    ) : <span className="text-xs text-[var(--color-text-muted)] cursor-help" title={r.counted === 0 ? c.detail_nobody : r.quorumMet === false ? c.detail_no_quorum : c.detail_no_decisive}>—</span>}
                 </ComparisonCell>
                 <ComparisonCell className="col-span-3 sm:col-span-2 lg:col-span-1 row-start-2 col-start-4 sm:row-auto sm:col-auto" label={c.col_resistance ?? ''} pending={false}>
                     <ResistancePill r={r} c={c} attack={attack} language={language} />
