@@ -12,6 +12,7 @@ import type { HistoricalMethodRow } from '../lib/historicalMethods';
 import { gradeLabel, parseQuantile } from '../lib/majorityJudgment';
 import { governanceItemPath } from '../lib/paths';
 import { fill, formatPct, formatShare, formatXrd } from '../lib/format';
+import { hasEligibleGap } from '../lib/comparisonUtils';
 import { TONE } from './VoteParts';
 import type { G } from './GovernanceBadges';
 import { ConcentrationBar, tip, type CompareDict, type HistoricalDict } from './ComparisonParts';
@@ -263,13 +264,18 @@ export function MethodSingleConclusionsTab({
                 {quorum !== null && quorum > 0 && (
                     <section className="space-y-2">
                         <h3 className="flex items-center gap-2 text-sm font-bold tracking-wide text-[var(--color-text-main)] border-b border-[var(--color-card-border)] pb-2">
-                            <ShieldCheck className="size-4 shrink-0 text-amber-500" aria-hidden="true" />
+                            <ShieldCheck className={`size-4 shrink-0 ${method.quorumMet ? 'text-[var(--color-accent)]' : 'text-amber-500'}`} aria-hidden="true" />
                             <span>{c.detail_quorum ?? ''}</span>
                         </h3>
                         <p className="text-[13px] leading-relaxed text-[var(--color-text-secondary)]">
                             {fill(c.method_conc_quorum_text ?? '', {
-                                eligible: formatXrd(0, language),
+                                eligible: formatXrd(method.quorumXrd, language),
                                 quorum: formatXrd(quorum, language),
+                                pct: formatPct(method.quorumXrd / quorum, language),
+                            })}
+                            {' '}
+                            {fill(c.method_conc_quorum_eligible_text ?? '', {
+                                xrd: formatXrd(0, language),
                                 pct: formatPct(0, language),
                             })}
                         </p>
@@ -369,6 +375,15 @@ export function MethodSingleConclusionsTab({
                 quorum: formatXrd(quorum, language),
                 pct: formatPct(method.quorumXrd / quorum, language),
             })}
+            {hasEligibleGap(method, language) && (
+                <>
+                    {' '}
+                    {fill(c.method_conc_quorum_eligible_text ?? '', {
+                        xrd: formatXrd(method.eligibleXrd, language),
+                        pct: formatPct(method.eligibleXrd / quorum, language),
+                    })}
+                </>
+            )}
         </p>
     ) : undefined;
 
@@ -732,7 +747,7 @@ export function MethodHistoricalConclusionsTab({
             best: null,
         },
         {
-            label: c.detail_quorum ?? '',
+            label: c.detail_valid_votes ?? '',
             cur: `${base.validVotesCount.toLocaleString(language)}/${totalVotes.toLocaleString(language)}`,
             alt: `${row.validVotesCount.toLocaleString(language)}/${totalVotes.toLocaleString(language)}`,
             best: row.validVotesCount === base.validVotesCount ? null : row.validVotesCount > base.validVotesCount ? 'alt' : 'cur',

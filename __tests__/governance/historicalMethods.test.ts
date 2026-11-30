@@ -226,12 +226,34 @@ describe('aggregateHistoricalMethods', () => {
             expect(noTop1.outcome).toBe('rejected');
         });
 
-        it('voters dropped for failing a requirement do not count toward the quorum', () => {
+        it('voters dropped for failing a requirement still count toward the quorum, but not toward the vote', () => {
             const veterans = byKey.get('veterans')!;
             expect(veterans.counted).toBe(1);
-            expect(veterans.quorumXrd).toBe(2_000_000);
-            expect(veterans.quorumMet).toBe(false);
-            expect(veterans.outcome).toBe('no_quorum');
+            expect(veterans.eligibleXrd).toBe(2_000_000);
+            expect(veterans.quorumXrd).toBe(14_000_000);
+            expect(veterans.quorumMet).toBe(true);
+            expect(veterans.outcome).toBe('rejected');
+        });
+
+        it('the quorum is the turnout of the current method under every rule', () => {
+            const linear = results.find(r => r.current)!;
+            expect(linear.quorumXrd).toBe(14_000_000);
+            for (const r of results) {
+                expect(r.quorumXrd, r.key).toBe(linear.quorumXrd);
+                expect(r.quorumRatio, r.key).toBe(linear.quorumRatio);
+                expect(r.quorumMet, r.key).toBe(linear.quorumMet);
+                expect(r.eligibleXrd, r.key).toBeLessThanOrEqual(r.quorumXrd);
+            }
+        });
+
+        it('a rule that weighs nobody still sees the quorum met but gives no outcome', () => {
+            const lowTurnout = { ...item, quorum: 1_000_000 };
+            const small: MethodVoter[] = voters.map(v => ({ ...v, power: v.account === 'whale' ? 500_000 : 600_000 }));
+            const whalesOnly = compareMethods(small, itemChoices(entry.kind, lowTurnout), lowTurnout).find(r => r.key === 'whales_only')!;
+            expect(whalesOnly.counted).toBe(0);
+            expect(whalesOnly.quorumXrd).toBe(1_100_000);
+            expect(whalesOnly.quorumMet).toBe(true);
+            expect(whalesOnly.outcome).toBeNull();
         });
     });
 });

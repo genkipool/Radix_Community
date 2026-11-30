@@ -64,9 +64,10 @@ export interface MethodResult {
     /** XRD held by the counted voters (the pool the rule weighs and attacks are priced against). */
     eligibleXrd: number;
     /**
-     * XRD measured against the quorum. Equals `eligibleXrd`, except for rules
-     * that leave voters out for their rank among voters (no_top1, no_whales):
-     * those voters still took part, so their XRD counts toward the quorum.
+     * XRD measured against the quorum: the real XRD of every address that cast
+     * a ballot, the same under every rule. Rules only change how much each vote
+     * weighs, never who took part, so voters a rule leaves out (for a
+     * requirement or for their rank) still count toward the quorum.
      */
     quorumXrd: number;
     /** Sum of transformed voter weights (`w`) under this rule. */
@@ -300,11 +301,9 @@ function applyMethod(
     const totalWeight = weighed.reduce((s, x) => s + x.w, 0);
     const castBallot = (v: MethodVoter) => v.choices.length > 0 || (v.grades != null && Object.keys(v.grades).length > 0);
     const eligibleXrd = weighed.reduce((s, x) => s + (castBallot(x.v) ? x.v.power : 0), 0);
-    // Weight caps never shrink the quorum (it is measured in raw XRD). Rules that drop voters for
-    // their rank among voters count them too; rules that drop voters for failing a requirement do not.
-    const quorumXrd = spec.quorumCountsExcluded
-        ? voters.reduce((s, { v }) => s + (castBallot(v) ? v.power : 0), 0)
-        : eligibleXrd;
+    // The quorum is a turnout rule measured in raw XRD: every voter who cast a ballot counts toward it,
+    // whatever weight (even 0) the rule gives them, so it is the same for every method on a vote.
+    const quorumXrd = voters.reduce((s, { v }) => s + (castBallot(v) ? v.power : 0), 0);
     let capShareAudit: MethodResult['capShareAudit'];
     if (spec.sybil.kind === 'capital' && spec.sybil.capShare != null) {
         const shareCap = spec.sybil.capShare;

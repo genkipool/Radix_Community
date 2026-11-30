@@ -271,7 +271,9 @@ export function MethodGuideModal({
                         ? formatPct(singleMethod.winner.share, language)
                         : '—',
             },
-            { label: c.detail_quorum ?? '', value: `${formatXrd(singleMethod.quorumXrd, language)} XRD` },
+            target.quorum !== null
+                ? { label: c.detail_quorum ?? '', value: fill(c.detail_quorum_value ?? '', { xrd: formatXrd(singleMethod.quorumXrd, language), quorum: formatXrd(target.quorum, language) }) }
+                : { label: c.fact_xrd ?? '', value: `${formatXrd(singleMethod.quorumXrd, language)} XRD` },
             {
                 label: c.detail_spread ?? '',
                 value: singleMethod.concentration.spread !== null ? formatPct(singleMethod.concentration.spread, language) : '—',
@@ -314,7 +316,7 @@ export function MethodGuideModal({
                 value: historicalRow.avgSpread !== null ? formatPct(historicalRow.avgSpread, language) : '—',
             },
             {
-                label: c.detail_quorum ?? '',
+                label: c.detail_valid_votes ?? '',
                 value: `${historicalRow.validVotesCount.toLocaleString(language)}/${target.totalVotes.toLocaleString(language)}`,
             },
         ];
