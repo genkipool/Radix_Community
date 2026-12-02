@@ -17,6 +17,82 @@ import type { StakeState } from './useStakeStates';
 export const STAKE_STATE_TAGS = ['Staking', 'Unstaking', 'Claim'] as const;
 const STAKE_STATE_KEY = { Staking: 'staking', Unstaking: 'unstaking', Claim: 'claim' } as const;
 
+/**
+ * Tags that must NOT implicitly restrict results to active validators:
+ * - `Active` / `Inactive` control status explicitly.
+ * - `Unregistered` validators are inactive by protocol design.
+ * - Wallet stake-state tags can match inactive validators (e.g. pending unstakes/claims).
+ */
+const NON_IMPLICIT_ACTIVE_TAGS = new Set<string>([
+  'Active',
+  'Inactive',
+  'Unregistered',
+  ...STAKE_STATE_TAGS,
+]);
+
+export type ValidatorSortMetric = 'default' | 'stake' | 'uptime' | 'fee' | 'fee_change';
+
+/**
+ * Determines which metric the validator sort buttons operate on based on active tags.
+ * When multiple metric-specific filters are active, the most recently selected one wins.
+ */
+export function getValidatorSortMetric(activeTags: readonly string[]): ValidatorSortMetric {
+  for (let i = activeTags.length - 1; i >= 0; i--) {
+    const tag = activeTags[i];
+    if (tag === 'Total Stake') return 'stake';
+    if (tag === 'High Uptime') return 'uptime';
+    if (tag === 'Low Fee') return 'fee';
+    if (tag === 'Fee Change') return 'fee_change';
+  }
+  return 'default';
+}
+
+const feeChangeDelta = (v: Validator) => (v.upcomingFee ?? v.nominalFee) - v.nominalFee;
+
+const METRIC_ASC_COMPARATORS: Partial<Record<ValidatorSortMetric, (a: Validator, b: Validator) => number>> = {
+  stake: (a, b) => a.totalStakeXRD - b.totalStakeXRD,
+  uptime: (a, b) =>
+    (a.recentUptime - b.recentUptime) ||
+    (a.totalUptime - b.totalUptime) ||
+    (a.totalStakeXRD - b.totalStakeXRD),
+  fee: (a, b) => (a.nominalFee - b.nominalFee) || (a.totalStakeXRD - b.totalStakeXRD),
+  fee_change: (a, b) =>
+    (feeChangeDelta(a) - feeChangeDelta(b)) ||
+    ((a.upcomingFee ?? a.nominalFee) - (b.upcomingFee ?? b.nominalFee)),
+};
+
+export function getDefaultSortModeForMetric(metric: ValidatorSortMetric): 'newest' | 'oldest' | null {
+  if (metric === 'stake') return 'newest';
+  if (metric === 'uptime') return 'newest';
+  if (metric === 'fee') return 'oldest';
+  if (metric === 'fee_change') return 'newest';
+  return null;
+}
+
+export function resolveAutoSortTransition(
+  prevTags: readonly string[],
+  nextTags: readonly string[],
+  currentSortMode: SortMode,
+  wasAutoSort: boolean,
+): { nextSortMode: SortMode; nextWasAutoSort: boolean } {
+  const prevMetric = getValidatorSortMetric(prevTags);
+  const nextMetric = getValidatorSortMetric(nextTags);
+  if (prevMetric === nextMetric) {
+    return { nextSortMode: currentSortMode, nextWasAutoSort: wasAutoSort };
+  }
+  const nextDefault = getDefaultSortModeForMetric(nextMetric);
+  if (nextDefault) {
+    if (currentSortMode === 'random' || wasAutoSort) {
+      return { nextSortMode: nextDefault, nextWasAutoSort: true };
+    }
+    return { nextSortMode: currentSortMode, nextWasAutoSort: false };
+  }
+  if (wasAutoSort) {
+    return { nextSortMode: 'random', nextWasAutoSort: false };
+  }
+  return { nextSortMode: currentSortMode, nextWasAutoSort: false };
+}
+
 interface UseValidatorFiltersOptions {
   validators:  Validator[];
   activeTags:  string[];
@@ -45,19 +121,29 @@ export function useValidatorFilters({
   // React Compiler automatically memoizes this derived calculation.
   const filtered = (() => {
     let result = [...validators];
+    const sortMetric = getValidatorSortMetric(activeTags);
 
     // 1. Filter by Tags
     if (!activeTags.includes('All')) {
       const hasActive = activeTags.includes('Active');
       const hasInactive = activeTags.includes('Inactive');
 
-      // Status filters (OR logic between them)
+      // Status filters (OR logic between them).
+      // Attribute/category filters implicitly require active validators unless
+      // the user explicitly selected `Active` or `Inactive`.
+      const requiresImplicitActive =
+        !hasActive &&
+        !hasInactive &&
+        activeTags.some(tag => !NON_IMPLICIT_ACTIVE_TAGS.has(tag));
+
       if (hasActive || hasInactive) {
         result = result.filter(v => {
           if (hasActive && v.status === 'active') return true;
           if (hasInactive && v.status === 'inactive') return true;
           return false;
         });
+      } else if (requiresImplicitActive) {
+        result = result.filter(v => v.status === 'active');
       }
 
       // Wallet-state filters (OR logic between them)
@@ -68,13 +154,17 @@ export function useValidatorFilters({
 
       // Attribute filters (AND logic)
       activeTags.forEach(tag => {
-        if (tag === 'Active' || tag === 'Inactive') return;
+        if (tag === 'Active' || tag === 'Inactive' || tag === 'Total Stake') return;
         if ((STAKE_STATE_TAGS as readonly string[]).includes(tag)) return;
 
         if (tag === 'Low Fee') {
-          result = result.filter(v => v.nominalFee <= 2);
+          if (!(sortMetric === 'fee' && sortMode === 'newest')) {
+            result = result.filter(v => v.nominalFee <= 2);
+          }
         } else if (tag === 'High Uptime') {
-          result = result.filter(v => v.recentUptime >= 98.5);
+          if (!(sortMetric === 'uptime' && sortMode === 'oldest')) {
+            result = result.filter(v => v.recentUptime >= 98.5);
+          }
         } else if (tag === 'Fee Change') {
           result = result.filter(v => v.hasPendingFeeChange);
         } else if (tag === 'Closed') {
@@ -102,15 +192,17 @@ export function useValidatorFilters({
     }
 
     // 3. Sort
-    if (activeTags.includes('Low Fee') && sortMode === 'random') {
-      result.sort((a, b) => a.nominalFee - b.nominalFee);
-    } else if (activeTags.includes('Fee Change') && sortMode === 'random') {
-      // The biggest rise first: that is the one to be warned of.
-      result.sort((a, b) => ((b.upcomingFee ?? b.nominalFee) - b.nominalFee) - ((a.upcomingFee ?? a.nominalFee) - a.nominalFee));
+    const metricAsc = METRIC_ASC_COMPARATORS[sortMetric];
+    if (sortMode === 'date') {
+      result.sort((a, b) => b.apy - a.apy);
+    } else if (metricAsc) {
+      const dir = sortMetric === 'fee'
+        ? (sortMode === 'newest' ? -1 : 1)
+        : (sortMode === 'oldest' ? 1 : -1);
+      result.sort((a, b) => metricAsc(a, b) * dir);
     } else {
       if (sortMode === 'newest') result.sort((a, b) => b.totalStakeXRD - a.totalStakeXRD);
       if (sortMode === 'oldest') result.sort((a, b) => a.totalStakeXRD - b.totalStakeXRD);
-      if (sortMode === 'date')   result.sort((a, b) => b.apy - a.apy);
 
       // Deterministic Random Sorting (using stable seed)
       if (sortMode === 'random') {
@@ -166,11 +258,16 @@ export function useValidatorFilters({
       }
     }
 
-    // 5. Always Pin Owner Validators to the Top
-    if (ownerValidatorAddresses && ownerValidatorAddresses.length > 0 && result.length > 0) {
-        const ownerValidators = result.filter(v => ownerValidatorAddresses.includes(v.address));
-        const otherValidators = result.filter(v => !ownerValidatorAddresses.includes(v.address));
-        result = [...ownerValidators, ...otherValidators];
+    // 5. Pin Owner Validators to the Top on "All" or while the wallet filter is active
+    if (
+      (isWalletFilterActive || activeTags.includes('All')) &&
+      ownerValidatorAddresses &&
+      ownerValidatorAddresses.length > 0 &&
+      result.length > 0
+    ) {
+      const ownerValidators = result.filter(v => ownerValidatorAddresses.includes(v.address));
+      const otherValidators = result.filter(v => !ownerValidatorAddresses.includes(v.address));
+      result = [...ownerValidators, ...otherValidators];
     }
 
     return result;

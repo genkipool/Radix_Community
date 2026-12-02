@@ -116,6 +116,7 @@ export type TxTag = (typeof TX_TAGS)[number];
 /** Explorer rankings that can be carried in the URL query. */
 export const RANKING_KEYS = [
   'top_accounts',
+  'xrd_domains',
   'top_lsu',
   'access_controllers',
   'owner_unlocks',

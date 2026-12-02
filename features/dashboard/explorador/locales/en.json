@@ -1071,7 +1071,20 @@
           "passes_on": "It passes on {share} of what it receives to",
           "collector": "Pattern of a deposit wallet (possible exchange): the place it forwards to is fed by {n}+ different addresses.",
           "hints_loading": "Checking what the biggest destinations do with it…",
-          "note": "Counterparties are worked out from each transaction's net balance changes: where several are on the other side, the amount is shared in proportion. The deposit-wallet pattern is only that, a pattern: nothing on the ledger says an address belongs to an exchange."
+          "note": "Counterparties are worked out from each transaction's net balance changes: where several are on the other side, the amount is shared in proportion. The deposit-wallet pattern is only that, a pattern: nothing on the ledger says an address belongs to an exchange.",
+          "filter_all": "All movements",
+          "filter_placeholder": "Filter counterparties…",
+          "filter_close": "Close",
+          "filter_empty": "No matching filter",
+          "filters": {
+            "accounts_only": "Accounts only (account ↔ account)",
+            "non_accounts_only": "Components, pools & validators",
+            "exclude_cex": "Exclude exchanges (CEX)",
+            "only_known": "Known entities only",
+            "bidirectional": "Two-way only (in & out)",
+            "received_only": "Received only",
+            "sent_only": "Sent only"
+          }
         },
         "rewards": {
           "label": "Rewards",

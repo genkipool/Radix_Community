@@ -1071,7 +1071,20 @@
           "passes_on": "Pasa el {share} de lo que recibe a",
           "collector": "Patrón de cartera de depósito (posible exchange): el sitio al que reenvía lo alimentan {n}+ direcciones distintas.",
           "hints_loading": "Comprobando qué hacen con él los mayores destinos…",
-          "note": "Las contrapartes se deducen de los cambios netos de saldo de cada transacción: si hay varias al otro lado, el importe se reparte en proporción. El patrón de cartera de depósito es solo eso, un patrón: nada en el ledger dice que una dirección pertenezca a un exchange."
+          "note": "Las contrapartes se deducen de los cambios netos de saldo de cada transacción: si hay varias al otro lado, el importe se reparte en proporción. El patrón de cartera de depósito es solo eso, un patrón: nada en el ledger dice que una dirección pertenezca a un exchange.",
+          "filter_all": "Todos los movimientos",
+          "filter_placeholder": "Filtrar contrapartes…",
+          "filter_close": "Cerrar",
+          "filter_empty": "Sin filtros coincidentes",
+          "filters": {
+            "accounts_only": "Solo cuentas (account ↔ account)",
+            "non_accounts_only": "Componentes, pools y validadores",
+            "exclude_cex": "Excluir exchanges (CEX)",
+            "only_known": "Solo entidades conocidas",
+            "bidirectional": "Bidireccionales (entrada y salida)",
+            "received_only": "Solo recibidos",
+            "sent_only": "Solo enviados"
+          }
         },
         "rewards": {
           "label": "Recompensas",

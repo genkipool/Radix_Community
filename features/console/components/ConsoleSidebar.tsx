@@ -11,7 +11,8 @@ import { SidebarCard, type SidebarCardItem } from '@/components/ui/SidebarCard';
 import { usePersistentExpandSet } from '@/hooks/usePersistentExpandSet';
 import { setCookie } from '@/utils/cookies';
 import type { Dictionary } from '@/i18n';
-import { CONSOLE_GROUPS } from '../data/consoleTools';
+import { CONSOLE_GROUPS, groupForTool } from '../data/consoleTools';
+import { matchesConsoleGroup, matchesConsoleTool } from '../lib/tool-search';
 import { useConsoleDictionary } from '../hooks/useConsoleDictionary';
 import { NetworkSwitch } from './NetworkSwitch';
 import { Info } from 'lucide-react';
@@ -151,22 +152,20 @@ export default function ConsoleSidebar({
     };
   };
 
-  const matchesQuery = (slug: ConsoleToolSlug, query: string) => {
-    const labels = toolLabels[slug] ?? {};
-    return (
-      (labels.title ?? slug).toLowerCase().includes(query) ||
-      (labels.description ?? '').toLowerCase().includes(query)
-    );
+  const matchesQuery = (slug: ConsoleToolSlug, rawQuery: string) => {
+    const ownerGroup = groupForTool(slug);
+    const groupLabel = groupLabels[ownerGroup.id] ?? ownerGroup.id;
+    return matchesConsoleTool(slug, rawQuery, toolLabels[slug], `${ownerGroup.id} ${groupLabel}`);
   };
 
-  /* Filter groups/tools by search query (title + description) */
-  const query = searchQuery.trim().toLowerCase();
+  /* Filter groups/tools by bilingual smart search query (title + description + EN/ES synonyms) */
+  const query = searchQuery.trim();
   const filteredGroups = CONSOLE_GROUPS.flatMap((group) => {
     const shown = group.tools.filter(isShown);
     if (shown.length === 0) return [];
     if (!query) return [{ ...group, tools: shown }];
-    const groupLabel = (groupLabels[group.id] ?? group.id).toLowerCase();
-    if (groupLabel.includes(query)) return [{ ...group, tools: shown }];
+    const groupLabel = groupLabels[group.id] ?? group.id;
+    if (matchesConsoleGroup(group.id, groupLabel, query)) return [{ ...group, tools: shown }];
     const matching = shown.filter((slug) => matchesQuery(slug, query));
     return matching.length > 0 ? [{ ...group, tools: matching }] : [];
   });

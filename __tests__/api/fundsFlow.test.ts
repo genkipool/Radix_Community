@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { buildFundsFlowExport, classifyDestination, forwardingPattern, summarizeFunds, xrdLegs, type FlowItem } from '@/features/dashboard/explorador/utils/fundsFlow';
+import { buildFundsFlowExport, classifyDestination, filterFundsFlow, forwardingPattern, summarizeFunds, xrdLegs, type FlowItem, type FundsFlow } from '@/features/dashboard/explorador/utils/fundsFlow';
 
 vi.mock('@/lib/logger', () => ({ default: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
@@ -157,5 +157,64 @@ describe('readFundsFlow', () => {
         await Promise.all([read(), read(), read()]);
         await read();
         expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('filterFundsFlow', () => {
+    const sampleFlow: FundsFlow = {
+        counterparties: [
+            { address: 'account_rdx1peer', received: 100, sent: 40, txs: 3, lastAt: '2026-02-01' },
+            { address: 'account_rdx1cex', received: 0, sent: 200, txs: 1, lastAt: '2026-02-02' },
+            { address: 'account_rdx1known', received: 50, sent: 0, txs: 1, lastAt: '2026-02-03' },
+            { address: 'pool_rdx1dex', received: 30, sent: 20, txs: 2, lastAt: '2026-02-04' },
+            { address: 'component_rdx1dapp', received: 0, sent: 15, txs: 1, lastAt: '2026-02-05' },
+        ],
+        received: 180,
+        sent: 275,
+        txs: 8,
+        moved: 8,
+        from: '2026-02-01',
+        to: '2026-02-05',
+    };
+
+    const opts = {
+        isKnownAccount: (addr: string) => addr === 'account_rdx1cex' || addr === 'account_rdx1known',
+        isCexAccount: (addr: string) => addr === 'account_rdx1cex',
+        hints: {
+            account_rdx1peer: { kind: 'other' as const, hub: null, share: 0.2, hubSenders: 0 },
+            account_rdx1known: { kind: 'collector' as const, hub: 'account_rdx1hub', share: 0.9, hubSenders: 12 },
+        },
+    };
+
+    it('filters accounts_only, non_accounts_only, and combines them with OR logic', () => {
+        const accounts = filterFundsFlow(sampleFlow, ['accounts_only'], opts);
+        expect(accounts.counterparties.map(c => c.address)).toEqual(['account_rdx1peer', 'account_rdx1cex', 'account_rdx1known']);
+        expect(accounts.received).toBe(150);
+        expect(accounts.sent).toBe(240);
+
+        const nonAccounts = filterFundsFlow(sampleFlow, ['non_accounts_only'], opts);
+        expect(nonAccounts.counterparties.map(c => c.address)).toEqual(['pool_rdx1dex', 'component_rdx1dapp']);
+        expect(nonAccounts.received).toBe(30);
+        expect(nonAccounts.sent).toBe(35);
+
+        const both = filterFundsFlow(sampleFlow, ['accounts_only', 'non_accounts_only'], opts);
+        expect(both.counterparties).toHaveLength(5);
+    });
+
+    it('excludes CEX and collector hints, filters known entities, and filters bidirectional', () => {
+        const noCex = filterFundsFlow(sampleFlow, ['exclude_cex'], opts);
+        expect(noCex.counterparties.map(c => c.address)).toEqual(['account_rdx1peer', 'pool_rdx1dex', 'component_rdx1dapp']);
+
+        const onlyKnown = filterFundsFlow(sampleFlow, ['only_known'], opts);
+        expect(onlyKnown.counterparties.map(c => c.address)).toEqual(['account_rdx1cex', 'account_rdx1known']);
+
+        const bidirectional = filterFundsFlow(sampleFlow, ['bidirectional'], opts);
+        expect(bidirectional.counterparties.map(c => c.address)).toEqual(['account_rdx1peer', 'pool_rdx1dex']);
+    });
+
+    it('controls column visibility for received_only and sent_only', () => {
+        expect(filterFundsFlow(sampleFlow, ['received_only'], opts)).toMatchObject({ showReceived: true, showSent: false });
+        expect(filterFundsFlow(sampleFlow, ['sent_only'], opts)).toMatchObject({ showReceived: false, showSent: true });
+        expect(filterFundsFlow(sampleFlow, ['received_only', 'sent_only'], opts)).toMatchObject({ showReceived: true, showSent: true });
     });
 });

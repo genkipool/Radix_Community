@@ -34,6 +34,8 @@ import { entityKeys } from '@/features/dashboard/utils/entityCache';
 import { usePrefetchRewards } from '@/features/dashboard/hooks/usePrefetchRewards';
 import { useValidatorsQuery } from '@/features/dashboard/staking/hooks/useValidatorsQuery';
 import { useAccountStats } from '../hooks/useAccountStats';
+import { useAccountRnsDomain } from '../hooks/useAccountRnsDomain';
+import { formatAccountNameWithDomain } from '@/features/dashboard/utils/rns';
 
 import {
     PanelTabBar,
@@ -70,7 +72,7 @@ function insertAfter<T extends { key: EntityTab }>(tabs: T[], after: EntityTab, 
     return [...tabs.slice(0, index), ...added, ...tabs.slice(index)];
 }
 
-export function AccountCard({
+export const AccountCard = React.memo(function AccountCard({
     address,
     columns,
     isExpanded,
@@ -84,6 +86,7 @@ export function AccountCard({
     readingMode: _readingMode,
     isModal,
     headless = false,
+    preferredDomain = null,
 }: AccountCardProps) {
     const tt = t?.dashboard?.transactions;
     const accT = tt?.account_summary;
@@ -116,8 +119,27 @@ export function AccountCard({
         currentEpoch,
     } = useAccountStats(address, network as 'mainnet' | 'stokenet', entityData || null);
 
-    // Accounts that existed on Olympia (same key) get an Olympia tab.
-    const { data: olympiaLink } = useOlympiaLink(address, network);
+    const [stickyDomain, setStickyDomain] = useState<{ address: string; domain: string | null }>({
+        address,
+        domain: preferredDomain,
+    });
+    if (stickyDomain.address !== address) {
+        setStickyDomain({ address, domain: preferredDomain });
+    } else if (preferredDomain && preferredDomain !== stickyDomain.domain) {
+        setStickyDomain({ address, domain: preferredDomain });
+    }
+    const effectivePreferredDomain =
+        stickyDomain.address === address ? (preferredDomain || stickyDomain.domain) : preferredDomain;
+
+    const fetchedRnsDomain = useAccountRnsDomain(
+        address,
+        network as 'mainnet' | 'stokenet',
+        effectivePreferredDomain ? null : (entityData ?? null),
+    );
+    const rnsDomain = effectivePreferredDomain || fetchedRnsDomain;
+
+    // Accounts that existed on Olympia (same key) get an Olympia tab — lazy-loaded when expanded.
+    const { data: olympiaLink } = useOlympiaLink(address, network, isExpanded);
 
     const { prefetchAccountRewards } = usePrefetchRewards();
     const { data: validatorsData } = useValidatorsQuery(network);
@@ -163,7 +185,8 @@ export function AccountCard({
     const metadataItems: MetadataItem[] = entityData?.metadata?.items ?? [];
     const getMeta = (key: string) => getMetaValue(metadataItems, key) ?? '';
     const knownAccount = getKnownAccountLabel(address, network);
-    const entityName = getMeta('name') || knownAccount?.name || '';
+    const baseName = getMeta('name') || knownAccount?.name || '';
+    const entityName = formatAccountNameWithDomain(baseName, rnsDomain);
     const iconUrl = getMeta('icon_url') || knownAccount?.iconUrl || '';
 
     const o = olympiaDict(tt);
@@ -242,18 +265,21 @@ export function AccountCard({
                                                 <span className="mt-[0.5px]">{accT?.csv || 'CSV'}</span>
                                             </button>
                                         )}
-                                        {knownAccount && (
-                                            <span className="inline-flex items-center gap-1.5 px-2.5 h-[22px] rounded-full text-[10px] font-black uppercase tracking-wider leading-none shrink-0 bg-[var(--color-primary)]/15 text-[var(--color-primary)] border border-[var(--color-primary)]/30">
-                                                {knownAccount.iconUrl && (
+                                        {entityName && (
+                                            <span
+                                                title={entityName}
+                                                className={`inline-flex items-center gap-1.5 px-2.5 h-[22px] rounded-full text-[10px] font-black tracking-wider leading-none shrink-0 max-w-[260px] bg-[var(--color-primary)]/15 text-[var(--color-primary)] border border-[var(--color-primary)]/30 ${rnsDomain ? '' : 'uppercase'}`}
+                                            >
+                                                {knownAccount?.iconUrl && (
                                                     <SafeImage
                                                         src={knownAccount.iconUrl}
-                                                        alt={knownAccount.name}
-                                                        fallbackName={knownAccount.name}
+                                                        alt={entityName}
+                                                        fallbackName={entityName}
                                                         className="size-3.5 rounded-full object-contain bg-white/90 p-0.5 shrink-0"
                                                         zoomable={false}
                                                     />
                                                 )}
-                                                <span className="leading-none pt-[1px]">{knownAccount.name}</span>
+                                                <span className="leading-none pt-[1px] truncate">{entityName}</span>
                                             </span>
                                         )}
 
@@ -558,4 +584,4 @@ export function AccountCard({
             />
         </>
     );
-}
+});

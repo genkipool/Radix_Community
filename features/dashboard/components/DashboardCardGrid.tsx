@@ -83,6 +83,8 @@ export const DashboardCardGrid = ({
   onCopy,
   marketData,
   entitiesToShow = EMPTY_ENTITIES,
+  resolvedRnsDomain = null,
+  rnsLookup = null,
   rankingActive = false,
   loadingRanking = false,
   rankingFailed = false,
@@ -91,6 +93,14 @@ export const DashboardCardGrid = ({
   // An Olympia identifier is answered by the archive card alone: the Babylon
   // list below it would be unrelated.
   const olympiaQuery = activeView === 'transactions' && isOlympiaValue(searchQuery) ? searchQuery.trim() : null;
+  const rnsEmptyMessage =
+    rnsLookup?.status === 'not_found'
+      ? (dt?.search?.rns_not_found ?? '')
+          .replace('{domain}', rnsLookup.domain)
+          .replace('{network}', network)
+      : rnsLookup?.status === 'error'
+        ? (dt?.search?.rns_error ?? '').replace('{domain}', rnsLookup.domain)
+        : null;
   return (
     <>
       <div className={`grid gap-4 w-full mb-8 ${gridClass}`}>
@@ -171,6 +181,7 @@ export const DashboardCardGrid = ({
               <EntityCard
                 key={address}
                 address={address}
+                preferredDomain={resolvedRnsDomain?.addresses.includes(address) ? resolvedRnsDomain.domain : null}
                 columns={columns}
                 isExpanded={expandedPosts.has(address) && !readingMode}
                 onExpand={onExpand}
@@ -264,9 +275,11 @@ export const DashboardCardGrid = ({
           <div className="text-center py-20 text-[var(--color-text-muted)]">
             <Shield className="size-16 mx-auto mb-4 opacity-30" />
             <p className="text-lg font-bold">
-              {searchQuery
-                ? dt?.search?.no_results ?? 'No results found'
-                : dt?.search?.no_validators ?? 'No validators found'}
+              {rnsEmptyMessage
+                ? rnsEmptyMessage
+                : searchQuery
+                  ? dt?.search?.no_results ?? 'No results found'
+                  : dt?.search?.no_validators ?? 'No validators found'}
             </p>
           </div>
         )}
@@ -299,7 +312,7 @@ export const DashboardCardGrid = ({
         !loadingTxs && (
           <div className="text-center py-20 text-[var(--color-text-muted)]">
             <p className="text-lg font-bold">
-              {dt?.transactions?.no_transactions ?? 'No transactions found'}
+              {rnsEmptyMessage || (dt?.transactions?.no_transactions ?? 'No transactions found')}
             </p>
           </div>
         )}

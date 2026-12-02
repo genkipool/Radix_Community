@@ -6,7 +6,7 @@ import { SearchBar } from '@/components/ui/SearchBar';
 import { ContentToolbar } from '@/components/ui/ContentToolbar';
 import { DashboardFilterSelect, type FilterSelectOption } from './DashboardFilterSelect';
 import { MAX_FILTER_FAVORITES } from '@/constants/dashboard';
-import { STAKE_STATE_TAGS } from '../staking/hooks/useValidatorFilters';
+import { STAKE_STATE_TAGS, getValidatorSortMetric } from '../staking/hooks/useValidatorFilters';
 import { GridToggle } from '@/components/ui/GridToggle';
 import { RadixIcon } from '@/components/shared/RadixIcon';
 import { DASHBOARD_TAGS } from '@/constants/dashboard';
@@ -20,7 +20,7 @@ import { ReadingModeButton } from '@/components/ui/ReadingModeButton';
 import { KNOWN_ACCOUNT_RANKING_KEYS } from '../explorador/constants/wellKnownAddresses';
 
 /** Rankings that have a data source; the others are not offered. */
-const RANKING_TAGS = ['top_accounts', 'top_lsu', 'access_controllers', 'owner_unlocks', 'fee_changes'] as const;
+const RANKING_TAGS = ['top_accounts', 'xrd_domains', 'top_lsu', 'access_controllers', 'owner_unlocks', 'fee_changes'] as const;
 
 /**
  * DashboardToolbar
@@ -49,6 +49,7 @@ export const DashboardToolbar = ({
     networkPanelOpen, onNetworkPanelToggle,
     filterFavorites, onFilterFavoriteToggle,
     onPrefetchNetwork,
+    rnsLookup,
     dt,
 }: DashboardToolbarProps) => {
     // The calendar's last day: today, read once when the toolbar mounts.
@@ -201,6 +202,25 @@ export const DashboardToolbar = ({
 
     const allLabel = (activeView === 'staking' ? dt?.tags?.['All'] : dt?.transaction_tags?.['All']) || 'All';
 
+    const sortMetric = activeView === 'staking' ? getValidatorSortMetric(activeTags) : 'default';
+    const baseToolbarT = dt?.toolbar;
+    const metricKeys = (
+        {
+            uptime: { newest: 'highest_uptime', oldest: 'lowest_uptime' },
+            fee: { newest: 'highest_fee', oldest: 'lowest_fee' },
+            fee_change: { newest: 'highest_fee_change', oldest: 'lowest_fee_change' },
+        } as const
+    )[sortMetric as 'uptime' | 'fee' | 'fee_change'];
+    const resolvedToolbarT = !baseToolbarT
+        ? {}
+        : metricKeys
+            ? {
+                ...baseToolbarT,
+                newest: baseToolbarT[metricKeys.newest] || baseToolbarT.newest,
+                oldest: baseToolbarT[metricKeys.oldest] || baseToolbarT.oldest,
+            }
+            : baseToolbarT;
+
     return (
         <div className="space-y-4 mb-6">
             <SearchBar
@@ -210,6 +230,14 @@ export const DashboardToolbar = ({
                     ? (dt?.search?.placeholder || 'Search staking nodes by name or address...')
                     : (dt?.search?.explorer_placeholder || 'Search by account, transaction, validator or resource address...')}
             />
+            {rnsLookup?.status === 'resolving' && (
+                <div className="flex justify-center">
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-card-border)]">
+                        <span className="size-3 rounded-full border-2 border-current border-t-transparent animate-spin" />
+                        {(dt?.search?.rns_resolving ?? '').replace('{domain}', rnsLookup.domain)}
+                    </span>
+                </div>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
                 {/* Left Controls: View & Network */}
                 <div className="flex items-center justify-around w-full sm:w-auto sm:justify-start gap-2 sm:gap-3 shrink-0">
@@ -327,7 +355,7 @@ export const DashboardToolbar = ({
                             onToggleAll={onToggleAll}
                             autoCollapse={autoCollapse}
                             setAutoCollapse={onAutoCollapseChange}
-                            toolbarT={dt?.toolbar || {}}
+                            toolbarT={resolvedToolbarT}
                             showSortButtons={activeView !== 'transactions'}
                             calendarOpen={calendarOpen}
                             setCalendarOpen={onCalendarToggle}

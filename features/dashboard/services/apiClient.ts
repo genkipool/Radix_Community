@@ -66,17 +66,36 @@ const entityDetailsBody = (addresses: string[]) => JSON.stringify({
     aggregation_level: 'Vault'
 });
 
+const RETRYABLE_GATEWAY_STATUSES = new Set([429, 502, 503, 504]);
+
 /** One entity/details request, its items keyed by address, each carrying the ledger state. */
 async function postEntityDetails(addresses: string[], network: 'mainnet' | 'stokenet', refresh = false): Promise<Record<string, GatewayEntityDetails>> {
     const baseUrl = network === 'stokenet' ? 'https://gateway-stokenet.radix.community' : 'https://mainnet.radixdlt.com';
-    const res = await fetch(`${baseUrl}/state/entity/details`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: entityDetailsBody(addresses),
-        cache: refresh ? 'no-store' : 'default',
-    });
-    if (!res.ok) throw new Error(`API error: ${res.status}`);
-    const data = await res.json() as { items?: GatewayEntityDetails[]; ledger_state?: unknown };
+    const requestOnce = async () => {
+        const res = await fetch(`${baseUrl}/state/entity/details`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: entityDetailsBody(addresses),
+            cache: refresh ? 'no-store' : 'default',
+        });
+        if (!res.ok) {
+            const retryAfter = res.headers?.get?.('retry-after');
+            throw Object.assign(new Error(`API error: ${res.status}`), { status: res.status, retryAfter });
+        }
+        return res.json() as Promise<{ items?: GatewayEntityDetails[]; ledger_state?: unknown }>;
+    };
+
+    let data: { items?: GatewayEntityDetails[]; ledger_state?: unknown };
+    try {
+        data = await requestOnce();
+    } catch (err) {
+        const { status, retryAfter } = (err ?? {}) as { status?: number; retryAfter?: string | null };
+        if (status === undefined || !RETRYABLE_GATEWAY_STATUSES.has(status)) throw err;
+        const parsedSeconds = retryAfter ? parseFloat(retryAfter) : NaN;
+        const delayMs = Number.isFinite(parsedSeconds) ? Math.min(2000, Math.max(300, parsedSeconds * 1000)) : 500;
+        await new Promise((r) => setTimeout(r, delayMs));
+        data = await requestOnce();
+    }
     // Inject ledger_state into each item for epoch calculations. A request
     // for one address takes its one item whatever address it reports.
     const items = data.items ?? [];
@@ -116,8 +135,11 @@ async function settle(addresses: string[], waiters: Map<string, Waiter[]>, netwo
         const found = await postEntityDetails(addresses, network);
         for (const address of addresses) answer(address, found[address]);
     } catch (error) {
-        if (addresses.length === 1) {
-            for (const waiter of waiters.get(addresses[0]) ?? []) waiter.reject(error);
+        const status = (error as { status?: number })?.status;
+        if (addresses.length === 1 || status === 429 || (status !== undefined && status >= 500)) {
+            for (const address of addresses) {
+                for (const waiter of waiters.get(address) ?? []) waiter.reject(error);
+            }
             return;
         }
         await Promise.all(addresses.map((address) => settle([address], waiters, network)));
@@ -176,7 +198,7 @@ export async function apiFetchNonFungibleData(resourceAddress: string, localIds:
             non_fungible_ids: localIds.slice(0, 100)
         }),
     });
-    if (!res.ok) throw new Error(`API error: ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error(`API error: ${res.status}`), { status: res.status });
     const data = await res.json();
 
     // The gateway returns an array in `non_fungible_ids`
@@ -245,7 +267,7 @@ export interface RankedAccount {
     validator?: string;
 }
 
-export type RankingType = 'top_accounts' | 'top_lsu' | 'access_controllers' | 'owner_unlocks' | 'fee_changes';
+export type RankingType = 'top_accounts' | 'xrd_domains' | 'top_lsu' | 'access_controllers' | 'owner_unlocks' | 'fee_changes';
 
 /** One page of a ranking of accounts, biggest first. */
 export async function apiFetchRanking(
@@ -538,7 +560,7 @@ export async function apiFetchNonFungibleLocation(resourceAddress: string, local
             non_fungible_ids: localIds.slice(0, 100)
         }),
     });
-    if (!res.ok) throw new Error(`API error: ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error(`API error: ${res.status}`), { status: res.status });
     const data = await res.json();
 
     const locationMap: Record<string, NonFungibleLocation> = {};

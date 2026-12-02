@@ -13,6 +13,13 @@ vi.mock('@/services/gateway/validatorWatch', () => ({
     readValidatorWatch: (...args: unknown[]) => readValidatorWatch(...args),
 }));
 
+const readXrdDomains = vi.fn();
+const advanceXrdDomains = vi.fn();
+vi.mock('@/services/gateway/xrdDomains', () => ({
+    readXrdDomains: (...args: unknown[]) => readXrdDomains(...args),
+    advanceXrdDomains: (...args: unknown[]) => advanceXrdDomains(...args),
+}));
+
 const request = (query: string) => new NextRequest(`http://localhost/api/rankings?${query}`);
 
 const holder = (holder_address: string, amount: string) => ({ holder_address, amount });
@@ -55,6 +62,36 @@ describe('GET /api/rankings', () => {
 
         expect(fetchMock.mock.calls[0][0]).toBe('https://gateway-stokenet.radix.community/extensions/resource-holders/page');
         expect(JSON.parse(fetchMock.mock.calls[0][1].body).resource_address).toMatch(/^resource_tdx_2_1/);
+    });
+
+    it('serves RNS .xrd domain holder accounts ordered by XRD from store, paged by offset', async () => {
+        const accounts = Array.from({ length: 30 }, (_, i) => ({
+            address: `account_rdx1dom${i}`,
+            xrd: 10000 - i * 100,
+            domains: i + 1,
+        }));
+        readXrdDomains.mockResolvedValue({ accounts, partial: true, wantsStep: false });
+        const fetchMock = vi.fn();
+        vi.stubGlobal('fetch', fetchMock);
+
+        const first = await (await GET(request('type=xrd_domains&network=mainnet'))).json() as {
+            accounts: { address: string; amount?: string }[];
+            nextCursor?: string;
+            partial?: boolean;
+        };
+        expect(first.accounts).toHaveLength(25);
+        expect(first.accounts[0]).toEqual({ address: 'account_rdx1dom0', amount: '10000' });
+        expect(first.nextCursor).toBe('25');
+        expect(first.partial).toBe(true);
+
+        const second = await (await GET(request('type=xrd_domains&network=mainnet&cursor=25'))).json() as {
+            accounts: { address: string; amount?: string }[];
+            nextCursor?: string;
+        };
+        expect(second.accounts).toHaveLength(5);
+        expect(second.accounts[0]).toEqual({ address: 'account_rdx1dom25', amount: '7500' });
+        expect(second.nextCursor).toBeUndefined();
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('answers 503 without caching when the Gateway fails', async () => {
