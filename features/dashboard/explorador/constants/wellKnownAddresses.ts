@@ -86,7 +86,7 @@ const STOKENET_ADDRESSES: Record<string, string> = {
 
 export interface KnownAccountLabel {
   name: string;
-  category: 'cex' | 'protocol' | 'foundation' | 'community';
+  category: 'cex' | 'protocol' | 'foundation' | 'rdx_works' | 'community';
   iconUrl?: string;
 }
 
@@ -102,6 +102,30 @@ const GATE_IO_LABEL: KnownAccountLabel = {
   iconUrl: '/images/exchanges/gate-io.png',
 };
 
+const MEXC_LABEL: KnownAccountLabel = {
+  name: 'MEXC',
+  category: 'cex',
+  iconUrl: '/images/exchanges/mexc.svg',
+};
+
+const RADIX_FOUNDATION_LABEL: KnownAccountLabel = {
+  name: 'Radix Foundation',
+  category: 'foundation',
+  iconUrl: '/images/entities/radix-foundation.png',
+};
+
+const RADIX_FOUNDATION_SUBSIDY_LABEL: KnownAccountLabel = {
+  name: 'Radix Foundation (Bounties / Subsidy)',
+  category: 'foundation',
+  iconUrl: '/images/entities/radix-foundation.png',
+};
+
+const RDX_WORKS_LABEL: KnownAccountLabel = {
+  name: 'RDX Works',
+  category: 'rdx_works',
+  iconUrl: '/images/entities/rdx-works.png',
+};
+
 const MAINNET_KNOWN_ACCOUNTS: Record<string, KnownAccountLabel> = {
   // KuCoin — verified via DefiLlama CEX Proof of Reserves (projects/kucoin/index.js)
   'account_rdx16x4ryh2tnlfxw3ezwuuktczgp7wekhy89szxgkqanqvf4ygpy0rley': KUCOIN_LABEL,
@@ -112,6 +136,56 @@ const MAINNET_KNOWN_ACCOUNTS: Record<string, KnownAccountLabel> = {
   'account_rdx16y5vw2latcyn7h2leujsc0th2junpgxnafx0aqrher4yw7pmnmfyx8': GATE_IO_LABEL,
   'account_rdx16xkm9wvwcwq0q8ly6hm6m86s90zcqxeexhnzn8l9jkgtk3t8z7j2yz': GATE_IO_LABEL,
   'account_rdx169r653rp86kepz28wrzlxzy6ll2use5jmew5rz9h24uyj9cjqtl38n': GATE_IO_LABEL,
+  // MEXC
+  'account_rdx16xnjj8vzw7h30ct6n4rad43tspxrk9spdffq5djfesell6taxd8z92': MEXC_LABEL,
+  // Radix Foundation — source: RadXplorer `radix-foundation` public bundle
+  'account_rdx168vjll6crfsyyxew9t73vtr5vacxp43wrmww9pkavx8m9zqjskz6xh': RADIX_FOUNDATION_LABEL,
+  'account_rdx16y76fepuvxqpv6gp6qswqymwhj5ng6sduugj4z6yysccvdg95g0dtr': RADIX_FOUNDATION_LABEL,
+  'account_rdx16yvycd79gwj2lezn5ag426z6qf78dmzmtvq3pacgxl7x3rl3em7xz3': RADIX_FOUNDATION_SUBSIDY_LABEL,
+  'account_rdx16ynzsmy4j3f6w5fa5kkpgt8zff2hwvsextgyx30ud8pnk5cct9azt8': RADIX_FOUNDATION_LABEL,
+  // RDX Works — source: RadXplorer `rdxw` public bundle
+  'account_rdx16ytpxdpjpmfzq2tjlszn2x89vnm9k5naxleareqja4cqwxjy65wr6q': RDX_WORKS_LABEL,
+  'account_rdx16xd60a6dv7z8vll74d265lnf97mgvgey6p7qxu4ssjmp33c7fdzycy': RDX_WORKS_LABEL,
+  'account_rdx16yv66ynujfyvha9vl4tkfd26a5a2ahv6763y6fu8xunzg85p3jlh75': RDX_WORKS_LABEL,
+  'account_rdx16x4zcw63hql32y7lej50nn6f0dkjnjhqflhmvmfy564820remdmqdh': RDX_WORKS_LABEL,
+  'account_rdx16xt9hgmtr6s6lquug75srhl8xkhmga8knv0par4y3fqc6xpkvf4zgz': RDX_WORKS_LABEL,
+  'account_rdx16yqwp5h7g5su8ygeytjxs90tzewd42666y4znvx4njzr8w4w9vp9xm': RDX_WORKS_LABEL,
+  'account_rdx16xgc6j89arl90d3x8nk40mrpce00ylv9qteqpvlllxuc3ze574nthz': RDX_WORKS_LABEL,
+  'account_rdx1687y893ftxqjxyvqq4upj9u0d66hdmkuhtt7h9yl0j4jgas20m0dsn': RDX_WORKS_LABEL,
+  'account_rdx168j78d3pr3827h0ctjem6xv77v3gellzx9yhjwjyecgqze5p5g2agq': RDX_WORKS_LABEL,
+  'account_rdx169k8fl2qctwvv79g5uy5df0z5rj7gfj0v2shzvjdnxeh68dtxn30q2': RDX_WORKS_LABEL,
+  'account_rdx1689rhgswthm990l8vyyr6yvc7cdu4jee5mgp2u9zdhdt5ymjsc3fc8': RDX_WORKS_LABEL,
+  'account_rdx16xughe9tw0fntkfkxptlx2renep4lfz3ma0rqu56742733nqnwhcl9': RDX_WORKS_LABEL,
+  'account_rdx169e92v2kc2hadk5uqdg3ylwaa2ae2pp4v9mxzdsm5pxqyshs7w8rdj': RDX_WORKS_LABEL,
+  'account_rdx16x8s6ypvgylsshjp6szv57anttadevr5xkux4vwxjnwlltl6zxussa': RDX_WORKS_LABEL,
+  'account_rdx16yl77av77qng8hqjpgh8l9xugp36cywaa7zre420kp4pavlgz4ngm9': RDX_WORKS_LABEL,
+  'account_rdx16ycsusd4lf7wd68jwctluzyjqlllh4nrgdjdxmdy60t9fzavuek4wq': RDX_WORKS_LABEL,
+  'account_rdx16xsnjhe7jeytgj0w3986y8fyz6kj9psp6nkecpqu43734te5wn6xt5': RDX_WORKS_LABEL,
+  'account_rdx168h6rwzzdvqkuzng3xm0xkvq3vpasa9068nwlzwpkw8jgk60rjmfyq': RDX_WORKS_LABEL,
+  'account_rdx168zf3ehmxrjvwehu404t6kur6k49q07le8whdxycnllxvk4nf8w8ll': RDX_WORKS_LABEL,
+  'account_rdx168zlx333su0ptn24mjqmqrp4m5uzpzgzg9mctkrcl2zjysw36qfty3': RDX_WORKS_LABEL,
+  'account_rdx1693p4qfwa4ycpnul60ed75k4lg3jklvk0dk0k65wjljjtve0mqu2q9': RDX_WORKS_LABEL,
+  'account_rdx16x3r8f8cf0acxwd0m3ej4qer64xjttlrhwx23phwux5axzj9g584sy': RDX_WORKS_LABEL,
+  'account_rdx16ykkrq96ee4muk2s86rc5hgd0uumemphfllduc59hqny8pyct83s8z': RDX_WORKS_LABEL,
+  'account_rdx169g8lqzg6a9nf56nrmfgs0yf4pu0knruv2smddzenfgx4g4na2mc65': RDX_WORKS_LABEL,
+  'account_rdx16y5jv8vd8r2n0wse0k3u29w3rrp6sqs5l7s955fu2ehghqgt5ahzks': RDX_WORKS_LABEL,
+  'account_rdx168mzjq99vwsn3vy3j9cqwsv7sc3ms49e9fgwfn2026xeh64mgsprwv': RDX_WORKS_LABEL,
+  'account_rdx168fkkeevvflv83wd8vz2rd4v3sxel5sg5rn5n2445phpyeucacgyha': RDX_WORKS_LABEL,
+  'account_rdx169vcp0fp35d38vvp56q5v8d2ntevfkxdg9vpdstq28pl3fy8hmz5w4': RDX_WORKS_LABEL,
+  'account_rdx16yvydkkqvgzn8wpzn84dtv3dsg4t233ekklza838hg78uhx5f2xu5d': RDX_WORKS_LABEL,
+  'account_rdx169uyvjzxngvkwzsndetsgpj0pef4mzvgwxfkq0t6nhpw09dcdmzmrk': RDX_WORKS_LABEL,
+  'account_rdx169ee6c9zlrldnse9pv4kqtqcaug0v66yc6fycv7axz2hpda3j9kv9x': RDX_WORKS_LABEL,
+  'account_rdx1689kkhk24e6cgplz69pglesctepkz92el7hgk2dgu3k8zx3x0gslah': RDX_WORKS_LABEL,
+  'account_rdx16xlxqnpczp482wr47j0h33k3j8ctvmqnczlgnrwyr9vd4sfmkyk930': RDX_WORKS_LABEL,
+  'account_rdx16yq8w2ym9tv99n6whgtnr693rn8echr5yqsw28999gcytp8kph6g90': RDX_WORKS_LABEL,
+  'account_rdx1682qcm09q7a982mu3l4ukqlkn87fflcy7zhslwayazhu3p9le4jpfx': RDX_WORKS_LABEL,
+  'account_rdx1680tgezr64a3ennkmjue75vfnrykacrw9vjtnuzce64m0m9tcm0lr5': RDX_WORKS_LABEL,
+  'account_rdx169ax0gveqd55pug4uav0p3lk249fttlwetxtqyl37jre3j3ekzzm6c': RDX_WORKS_LABEL,
+  'account_rdx169kl0lnmdvcqyr4cwkhazzeznawc3qhl5zylkxtrlccsep03hy3m96': RDX_WORKS_LABEL,
+  'account_rdx16xrwczxakv26p7u2pj0qfapq39qlkk2cr76ktjsex0decnw4td0dkz': RDX_WORKS_LABEL,
+  'account_rdx16yvcfy5nejz53qlxxwgnex0d5arm9mj4ugvemqpwgq0884slcdsh02': RDX_WORKS_LABEL,
+  'account_rdx16x9r7pxuzmn22rtyj6edl8pwhmuvn88k0pawsf3qf3avxryf3hvpsn': RDX_WORKS_LABEL,
+  'account_rdx169mw3qdwka430lujg2uwx3egxctln8thfagnpk37mpygswfe7t3van': RDX_WORKS_LABEL,
 };
 
 // ─────────────────────────────────────────
@@ -120,7 +194,7 @@ const MAINNET_KNOWN_ACCOUNTS: Record<string, KnownAccountLabel> = {
 
 /**
  * Returns the known entity label for a labeled account address (e.g. a CEX
- * wallet), or `null` if the address is not in the registry.
+ * wallet, Radix Foundation, or RDX Works), or `null` if the address is not in the registry.
  */
 export function getKnownAccountLabel(
   address: string,
@@ -130,31 +204,46 @@ export function getKnownAccountLabel(
   return MAINNET_KNOWN_ACCOUNTS[address] ?? null;
 }
 
-export const CEX_RANKING_KEYS = ['exchanges', 'cex_kucoin', 'cex_gate_io'] as const;
-export type CexRankingKey = (typeof CEX_RANKING_KEYS)[number];
+export const KNOWN_ACCOUNT_RANKING_KEYS = [
+  'exchanges',
+  'cex_kucoin',
+  'cex_gate_io',
+  'cex_mexc',
+  'radix_foundation',
+  'rdx_works',
+] as const;
+export type KnownAccountRankingKey = (typeof KNOWN_ACCOUNT_RANKING_KEYS)[number];
 
-const CEX_RANKING_FILTER: Record<CexRankingKey, string | null> = {
-  exchanges: null,
-  cex_kucoin: 'KuCoin',
-  cex_gate_io: 'Gate.io',
+const KNOWN_ACCOUNT_RANKING_PREDICATES: Record<
+  KnownAccountRankingKey,
+  (meta: KnownAccountLabel) => boolean
+> = {
+  exchanges: (meta) => meta.category === 'cex',
+  cex_kucoin: (meta) => meta.category === 'cex' && meta.name === 'KuCoin',
+  cex_gate_io: (meta) => meta.category === 'cex' && meta.name === 'Gate.io',
+  cex_mexc: (meta) => meta.category === 'cex' && meta.name === 'MEXC',
+  radix_foundation: (meta) => meta.category === 'foundation',
+  rdx_works: (meta) => meta.category === 'rdx_works',
 };
 
-export function isCexRankingKey(value: string | null | undefined): value is CexRankingKey {
-  return !!value && (CEX_RANKING_KEYS as readonly string[]).includes(value);
+export function isKnownAccountRankingKey(
+  value: string | null | undefined,
+): value is KnownAccountRankingKey {
+  return !!value && (KNOWN_ACCOUNT_RANKING_KEYS as readonly string[]).includes(value);
 }
 
 /**
- * Returns the verified CEX account addresses for a given explorer filter key
- * (`exchanges` for all verified CEXes, or a single exchange key).
+ * Returns the verified known account addresses for a given explorer filter key
+ * (`exchanges` for all verified CEXes, a single exchange key, `radix_foundation`, or `rdx_works`).
  */
-export function getKnownCexAddresses(
+export function getKnownAccountAddresses(
   network: Network = 'mainnet',
-  key: CexRankingKey = 'exchanges',
+  key: KnownAccountRankingKey = 'exchanges',
 ): string[] {
   if (network !== 'mainnet') return [];
-  const exchangeName = CEX_RANKING_FILTER[key];
+  const predicate = KNOWN_ACCOUNT_RANKING_PREDICATES[key];
   return Object.entries(MAINNET_KNOWN_ACCOUNTS)
-    .filter(([, meta]) => meta.category === 'cex' && (!exchangeName || meta.name === exchangeName))
+    .filter(([, meta]) => predicate(meta))
     .map(([address]) => address);
 }
 

@@ -70,7 +70,7 @@ import { walletAccountsForNetwork } from './staking/lib/walletAccounts';
 import { useSettledPins } from './staking/hooks/useSettledPins';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetchEntityDetails, apiFetchRanking, type RankingType } from '@/features/dashboard/services/apiClient';
-import { getKnownCexAddresses, isCexRankingKey } from '@/features/dashboard/explorador/constants/wellKnownAddresses';
+import { getKnownAccountAddresses, isKnownAccountRankingKey } from '@/features/dashboard/explorador/constants/wellKnownAddresses';
 import { dashboardKeys } from '@/features/dashboard/utils/entityCache';
 import { CACHE_TIMES } from '@/features/dashboard/utils/queryCache';
 
@@ -625,8 +625,8 @@ export default function DashboardClient({
    * cached holders request plus the (batched) details of the accounts it shows.
    */
   const rankingType: RankingType | null = activeRanking === 'top_accounts' || activeRanking === 'top_lsu' || activeRanking === 'access_controllers' || activeRanking === 'owner_unlocks' || activeRanking === 'fee_changes' ? activeRanking : null;
-  const cexRankingKey = isCexRankingKey(activeRanking) ? activeRanking : null;
-  const rankingActive = activeView === 'transactions' && (rankingType !== null || cexRankingKey !== null) && !hasActiveSearch;
+  const knownAccountRankingKey = isKnownAccountRankingKey(activeRanking) ? activeRanking : null;
+  const rankingActive = activeView === 'transactions' && (rankingType !== null || knownAccountRankingKey !== null) && !hasActiveSearch;
   const {
     data: rankedPages,
     isLoading: isRankingLoading,
@@ -647,8 +647,8 @@ export default function DashboardClient({
   });
   const rankedAddresses = !rankingActive
     ? EMPTY_ACCOUNTS
-    : cexRankingKey !== null
-      ? getKnownCexAddresses(deferredNetwork as 'mainnet' | 'stokenet', cexRankingKey)
+    : knownAccountRankingKey !== null
+      ? getKnownAccountAddresses(deferredNetwork as 'mainnet' | 'stokenet', knownAccountRankingKey)
       : rankedPages
         ? [...new Set(rankedPages.pages.flatMap(page => page.accounts.map(a => a.address)))]
         : EMPTY_ACCOUNTS;
