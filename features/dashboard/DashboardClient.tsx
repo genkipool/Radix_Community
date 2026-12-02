@@ -40,7 +40,7 @@ import {
 
 /* React Query hooks */
 import { useValidatorsQuery } from './staking/hooks/useValidatorsQuery';
-import { useValidatorFilters, STAKE_STATE_TAGS } from './staking/hooks/useValidatorFilters';
+import { useValidatorFilters, STAKE_STATE_TAGS, resolveAutoSortTransition } from './staking/hooks/useValidatorFilters';
 import { useStakeStates } from './staking/hooks/useStakeStates';
 import {
   useTransactionsQuery,
@@ -132,7 +132,7 @@ export default function DashboardClient({
   /* View / Network / Search (URL Sync) / Date Range */
   const {
     activeView, network, deferredNetwork,
-    searchQuery, setSearchQuery, deferredSearch,
+    searchQuery, setSearchQuery, rnsLookup, deferredSearch,
     activeRanking, handleRankingChange,
     dateRange, handleDateRangeChange,
     handleViewChange, handleNetworkChange, setTagInUrl,
@@ -269,7 +269,7 @@ export default function DashboardClient({
   // One validator in focus collapses the grid to a single column; see the hook
   // for why the stored preference is left alone while that lasts.
   const { columns, isOverridden, releaseOverride } = useFocusedColumns(
-    searchQuery,
+    deferredSearch,
     storedColumns,
   );
   // Deferring the column count keeps the grid responsive while the user drags
@@ -296,9 +296,16 @@ export default function DashboardClient({
 
   const [wasValReadingModeManual, setWasValReadingModeManual] = useState(initialValReadingMode);
   const [wasTxReadingModeManual, setWasTxReadingModeManual] = useState(initialTxReadingMode);
+  const [isValSortAuto, setIsValSortAuto] = useState(false);
 
-  const setSortMode = (m: typeof sortMode) =>
-    activeView === 'staking' ? prefs.setValSortMode(m) : prefs.setTxSortMode(m);
+  const setSortMode = (m: typeof sortMode) => {
+    if (activeView === 'staking') {
+      prefs.setValSortMode(m);
+      if (m === 'random') setIsValSortAuto(false);
+    } else {
+      prefs.setTxSortMode(m);
+    }
+  };
   const setColumns = (c: number) => {
     // Touching the slider ends the single-column override: an explicit choice
     // outranks the automatic one for as long as the focus lasts.
@@ -624,7 +631,15 @@ export default function DashboardClient({
    * REVEALED accounts have their details read — so what a scroll costs is one
    * cached holders request plus the (batched) details of the accounts it shows.
    */
-  const rankingType: RankingType | null = activeRanking === 'top_accounts' || activeRanking === 'top_lsu' || activeRanking === 'access_controllers' || activeRanking === 'owner_unlocks' || activeRanking === 'fee_changes' ? activeRanking : null;
+  const rankingType: RankingType | null =
+    activeRanking === 'top_accounts' ||
+    activeRanking === 'xrd_domains' ||
+    activeRanking === 'top_lsu' ||
+    activeRanking === 'access_controllers' ||
+    activeRanking === 'owner_unlocks' ||
+    activeRanking === 'fee_changes'
+      ? activeRanking
+      : null;
   const knownAccountRankingKey = isKnownAccountRankingKey(activeRanking) ? activeRanking : null;
   const rankingActive = activeView === 'transactions' && (rankingType !== null || knownAccountRankingKey !== null) && !hasActiveSearch;
   const {
@@ -658,6 +673,8 @@ export default function DashboardClient({
     isFetchingNextPage: rankingType !== null && isFetchingMoreRanking,
     fetchNextPage: fetchMoreRanking,
     loadedCount: rankedAddresses.length,
+    pageSize: 12,
+    resetKey: activeRanking ?? '',
   });
   const wantedRanked = rankedAddresses.slice(0, visibleRankCount);
   const readyRanked = useReadyEntities(wantedRanked, deferredNetwork);
@@ -743,13 +760,52 @@ export default function DashboardClient({
   // box no longer paints the transaction list first and then pushes it down as
   // each account resolves.
   const readyWalletAccounts = useReadyEntities(txAddresses ?? EMPTY_ACCOUNTS, deferredNetwork);
+  const rnsMultiAddresses =
+    rnsLookup?.status === 'resolved' && rnsLookup.addresses && rnsLookup.addresses.length > 1
+      ? rnsLookup.addresses
+      : EMPTY_ACCOUNTS;
+  const readyMultiRnsAccounts = useReadyEntities(rnsMultiAddresses, deferredNetwork);
   // A searched account takes the wallet accounts' place; any other entity is
   // shown after them, as before.
   const walletEntities = !focusedEntity
     ? readyWalletAccounts
-    : entityKindOf(focusedEntity) === 'account'
-      ? [focusedEntity]
-      : [...readyWalletAccounts, focusedEntity];
+    : readyMultiRnsAccounts.length > 0
+      ? readyMultiRnsAccounts
+      : entityKindOf(focusedEntity) === 'account'
+        ? [focusedEntity]
+        : [...readyWalletAccounts, focusedEntity];
+
+  const liveRnsDomain =
+    rnsLookup?.status === 'resolved' && rnsLookup.address
+      ? {
+          addresses: rnsLookup.addresses?.length ? rnsLookup.addresses : [rnsLookup.address],
+          domain: rnsLookup.domain,
+        }
+      : null;
+
+  // Keep the resolved `.xrd` domain pinned while its entity card finishes
+  // navigating away (e.g. clicking Clear `×`), so the card never flashes a
+  // different domain from the same wallet during the router transition.
+  const [stickyRnsDomain, setStickyRnsDomain] = useState<{ addresses: string[]; domain: string } | null>(liveRnsDomain);
+  if (liveRnsDomain) {
+    if (
+      stickyRnsDomain?.domain !== liveRnsDomain.domain ||
+      stickyRnsDomain.addresses.length !== liveRnsDomain.addresses.length
+    ) {
+      setStickyRnsDomain(liveRnsDomain);
+    }
+  } else if (
+    stickyRnsDomain &&
+    (!focusedEntity || !stickyRnsDomain.addresses.includes(focusedEntity))
+  ) {
+    setStickyRnsDomain(null);
+  }
+
+  const resolvedRnsDomainProp = liveRnsDomain ?? (
+    stickyRnsDomain && focusedEntity && stickyRnsDomain.addresses.includes(focusedEntity)
+      ? stickyRnsDomain
+      : null
+  );
 
   const entitiesToShow = rankingActive ? shownRankedAccounts : walletEntities;
 
@@ -836,6 +892,7 @@ export default function DashboardClient({
         <DashboardToolbar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
+          rnsLookup={rnsLookup}
           activeView={activeView}
           onViewChange={handleViewChange}
           network={network}
@@ -850,26 +907,34 @@ export default function DashboardClient({
             setSearchQuery('');
             const currentTags = prefs.activeTag;
 
-            // 1. If "All" is clicked (tag === null from TagFilterBar or explicitly 'All')
+            // 1. Compute next tags (All vs multi-selection toggle)
+            let nextTags: string[];
             if (tag === 'All' || tag === null) {
-              prefs.setActiveTag(['All']);
-              return;
+              nextTags = ['All'];
+            } else {
+              let toggled = currentTags.filter(t => t !== 'All');
+              if (toggled.includes(tag)) {
+                toggled = toggled.filter(t => t !== tag);
+              } else {
+                toggled.push(tag);
+              }
+              nextTags = toggled.length === 0 ? ['All'] : toggled;
             }
 
-            // 2. Multi-selection logic
-            let newTags = currentTags.filter(t => t !== 'All');
-            if (newTags.includes(tag)) {
-              newTags = newTags.filter(t => t !== tag);
-            } else {
-              newTags.push(tag);
+            // 2. Auto-activate / auto-deactivate the sort button for metric filters
+            const { nextSortMode, nextWasAutoSort } = resolveAutoSortTransition(
+              currentTags,
+              nextTags,
+              prefs.valSortMode,
+              isValSortAuto,
+            );
+            if (nextSortMode !== prefs.valSortMode) {
+              prefs.setValSortMode(nextSortMode);
             }
+            setIsValSortAuto(nextWasAutoSort);
 
             // 3. Update tags
-            if (newTags.length === 0) {
-              prefs.setActiveTag(['All']);
-            } else {
-              prefs.setActiveTag(newTags);
-            }
+            prefs.setActiveTag(nextTags);
           }}
           transactionActiveTag={prefs.transactionActiveTag}
           onTransactionTagChange={(tag) => {
@@ -957,8 +1022,10 @@ export default function DashboardClient({
             searchQuery={deferredSearch}
             network={viewNetwork}
             entitiesToShow={entitiesToShow}
+            resolvedRnsDomain={resolvedRnsDomainProp}
+            rnsLookup={rnsLookup}
             rankingActive={rankingActive}
-            loadingRanking={(rankingType !== null && isRankingLoading) || (wantedRanked.length > 0 && shownRankedAccounts.length === 0)}
+            loadingRanking={(rankingType !== null && (isRankingLoading || isFetchingMoreRanking)) || (wantedRanked.length > shownRankedAccounts.length)}
             rankingFailed={rankingType !== null && isRankingError}
             onRetryRanking={() => void refetchRanking()}
             t={t}
@@ -993,6 +1060,7 @@ export default function DashboardClient({
         locale={language}
         marketData={initialMarketData}
         expandedAccount={expandedEntity}
+        resolvedRnsDomain={resolvedRnsDomainProp}
       />
     </div>
     </ProtocolVoteProvider>

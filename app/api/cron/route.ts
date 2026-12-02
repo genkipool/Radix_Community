@@ -3,6 +3,7 @@ import { revalidateTag } from 'next/cache';
 import { advanceVoteTail } from '@/services/gateway/protocolVotes';
 import { advanceTopLsu } from '@/services/gateway/rankings';
 import { advanceAccessControllers } from '@/services/gateway/accessControllers';
+import { advanceXrdDomains } from '@/services/gateway/xrdDomains';
 import { refreshNetworkUnstaking } from '@/services/gateway/networkUnstaking';
 import { sameSecret } from '@/lib/cronAuth';
 
@@ -63,6 +64,11 @@ export async function GET(request: Request) {
       advanceAccessControllers('stokenet'),
     ]);
 
+    const xrdDomains = await Promise.all([
+      advanceXrdDomains('mainnet'),
+      advanceXrdDomains('stokenet'),
+    ]);
+
     /* The network's pending-withdraw figure, kept warm for the dashboard panel. Same rules. */
     const unstaking = await Promise.all([
       refreshNetworkUnstaking('mainnet'),
@@ -75,6 +81,7 @@ export async function GET(request: Request) {
       votes: { mainnet: votes[0], stokenet: votes[1] },
       lsuRanking: { mainnet: lsuRanking[0], stokenet: lsuRanking[1] },
       accessControllers: { mainnet: accessControllers[0], stokenet: accessControllers[1] },
+      xrdDomains: { mainnet: xrdDomains[0], stokenet: xrdDomains[1] },
       networkUnstaking: { mainnet: unstaking[0], stokenet: unstaking[1] },
       timestamp: new Date().toISOString()
     });

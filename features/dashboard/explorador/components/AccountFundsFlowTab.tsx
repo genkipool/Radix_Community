@@ -8,7 +8,16 @@ import { getKnownAccountLabel } from '../constants/wellKnownAddresses';
 import type { Network, TranslationsT } from '@/features/dashboard/types';
 import { formatPercent, formatXRD } from '@/utils/formatters';
 import { useDestinationHints, useFundsFlow } from '../hooks/useFundsFlow';
-import { buildFundsFlowExport, type Counterparty, type DestinationHint, type FundsFlow } from '../utils/fundsFlow';
+import { DashboardFilterSelect, type FilterSelectOption } from '@/features/dashboard/components/DashboardFilterSelect';
+import {
+    buildFundsFlowExport,
+    filterFundsFlow,
+    FUNDS_FLOW_FILTER_KEYS,
+    type Counterparty,
+    type DestinationHint,
+    type FundsFlow,
+    type FundsFlowFilterKey,
+} from '../utils/fundsFlow';
 import { mergeFunds } from '../utils/olympiaFlow';
 import { useOlympiaFunds, useOlympiaLink } from '@/features/dashboard/services/olympiaApi';
 import { olympiaDict } from '../olympia/dict';
@@ -150,7 +159,41 @@ export function FundsFlowView({ flow, hints, hintsLoading = false, exportFor, ne
     copiedAddress: string | null; onCopy: (v: string) => void; extraNote?: React.ReactNode;
 }) {
     const [copied, setCopied] = useState(false);
-    const exported = () => JSON.stringify(buildFundsFlowExport(exportFor, network, flow, hints, new Date()), null, 2);
+    const [activeFilters, setActiveFilters] = useState<FundsFlowFilterKey[]>([]);
+
+    const filtered = filterFundsFlow(flow, activeFilters, {
+        isKnownAccount: (addr) => !!getKnownAccountLabel(addr, network),
+        isCexAccount: (addr) => getKnownAccountLabel(addr, network)?.category === 'cex',
+        hints,
+    });
+
+    const toggleFilter = (key: FundsFlowFilterKey) => {
+        setActiveFilters(prev => (prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]));
+    };
+
+    const filterOptions: FilterSelectOption[] = FUNDS_FLOW_FILTER_KEYS.map(key => ({
+        key,
+        label: text?.filters?.[key] ?? '',
+        active: activeFilters.includes(key),
+        onToggle: () => toggleFilter(key),
+    }));
+
+    const exported = () => JSON.stringify(
+        buildFundsFlowExport(
+            exportFor,
+            network,
+            {
+                ...flow,
+                counterparties: filtered.counterparties,
+                received: filtered.received,
+                sent: filtered.sent,
+            },
+            hints,
+            new Date(),
+        ),
+        null,
+        2,
+    );
     const copyJson = async () => {
         try {
             await navigator.clipboard.writeText(exported());
@@ -169,26 +212,44 @@ export function FundsFlowView({ flow, hints, hintsLoading = false, exportFor, ne
         URL.revokeObjectURL(url);
     };
     const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' }) : '—');
+    const bothSides = filtered.showReceived && filtered.showSent;
     return (
         <div className="space-y-4">
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-[var(--color-text-muted)]">
                     {fill(text?.window, { n: flow.txs, from: date(flow.from), to: date(flow.to) })}
                     {flow.more && <> {text?.window_more}</>}
                 </p>
-                <div className="flex items-center gap-3 shrink-0 text-[11px] font-semibold">
-                    <button type="button" onClick={copyJson} className="text-[var(--color-primary)] hover:underline">
-                        {copied ? text?.copied : text?.copy_json}
-                    </button>
-                    <button type="button" onClick={downloadJson} className="text-[var(--color-primary)] hover:underline">
-                        {text?.download_json}
-                    </button>
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                    <DashboardFilterSelect
+                        width="w-full sm:w-[230px]"
+                        allOption={{
+                            label: text?.filter_all ?? '',
+                            onSelect: () => setActiveFilters([]),
+                        }}
+                        options={filterOptions}
+                        placeholder={text?.filter_placeholder ?? ''}
+                        closeLabel={text?.filter_close ?? ''}
+                        emptyLabel={text?.filter_empty ?? ''}
+                    />
+                    <div className="flex items-center gap-3 shrink-0 text-[11px] font-semibold">
+                        <button type="button" onClick={copyJson} className="text-[var(--color-primary)] hover:underline">
+                            {copied ? text?.copied : text?.copy_json}
+                        </button>
+                        <button type="button" onClick={downloadJson} className="text-[var(--color-primary)] hover:underline">
+                            {text?.download_json}
+                        </button>
+                    </div>
                 </div>
             </div>
             {extraNote}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5">
-                <Side title={text?.received_title ?? 'Received from'} icon={<ArrowDownLeft className="size-3.5 text-[var(--color-accent)]" />} total={flow.received} totalLabel={text?.total_received} rows={flow.counterparties} side="in" network={network} locale={locale} text={text} copiedAddress={copiedAddress} onCopy={onCopy} />
-                <Side title={text?.sent_title ?? 'Sent to'} icon={<ArrowUpRight className="size-3.5 text-[var(--color-danger)]" />} total={flow.sent} totalLabel={text?.total_sent} rows={flow.counterparties} side="out" hints={hints} network={network} locale={locale} text={text} copiedAddress={copiedAddress} onCopy={onCopy} />
+            <div className={`grid grid-cols-1 ${bothSides ? 'lg:grid-cols-2' : ''} gap-x-8 gap-y-5`}>
+                {filtered.showReceived && (
+                    <Side title={text?.received_title ?? 'Received from'} icon={<ArrowDownLeft className="size-3.5 text-[var(--color-accent)]" />} total={filtered.received} totalLabel={text?.total_received} rows={filtered.counterparties} side="in" network={network} locale={locale} text={text} copiedAddress={copiedAddress} onCopy={onCopy} />
+                )}
+                {filtered.showSent && (
+                    <Side title={text?.sent_title ?? 'Sent to'} icon={<ArrowUpRight className="size-3.5 text-[var(--color-danger)]" />} total={filtered.sent} totalLabel={text?.total_sent} rows={filtered.counterparties} side="out" hints={hints} network={network} locale={locale} text={text} copiedAddress={copiedAddress} onCopy={onCopy} />
+                )}
             </div>
             {hintsLoading && <p className="text-[11px] text-[var(--color-text-muted)]">{text?.hints_loading}</p>}
             <p className="flex items-start gap-1.5 text-[11px] text-[var(--color-text-muted)]">

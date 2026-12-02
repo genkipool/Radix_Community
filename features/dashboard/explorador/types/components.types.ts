@@ -184,6 +184,8 @@ export interface AccountCardProps {
     isModal?: boolean;
     /** Leave out the header (icon, address, balances, CSV) and start at the tabs: for a card shown inside another view that already names the account. */
     headless?: boolean;
+    /** Exact RNS `.xrd` domain typed/resolved by the user for this card's account. */
+    preferredDomain?: string | null;
 }
 
 export interface ValidatorInlinePanelProps {

@@ -54,6 +54,8 @@ const AccountStakingTab = React.lazy(() =>
 );
 import { AccountTransactionsTab } from './AccountTransactionsTab';
 import { useAccountStats } from '../hooks/useAccountStats';
+import { useAccountRnsDomain } from '../hooks/useAccountRnsDomain';
+import { formatAccountNameWithDomain } from '@/features/dashboard/utils/rns';
 import type {
     MetadataItem,
     MarketData,
@@ -225,7 +227,6 @@ export function ExpandableEntityBadge({
     const clean = sanitizeText(address);
     const { label, color, bg } = getEntityType(clean, tt);
     const meta = useEntityData(clean, network);
-    const entityName = meta?.name;
     const iconUrl = meta?.iconUrl;
     const isResourceCard = variant === 'resource-card';
     const isTransferCard = variant === 'transfer-card';
@@ -259,6 +260,11 @@ export function ExpandableEntityBadge({
     const configEntries = getConfigEntries(ra, tt);
 
     const { stakingRows } = useAccountStats(clean, network as 'mainnet' | 'stokenet', isAccountAddr ? (entityData ?? null) : null);
+    const rnsDomain = useAccountRnsDomain(clean, network as 'mainnet' | 'stokenet', isAccountAddr ? (entityData ?? null) : null);
+    const baseEntityName = meta?.name || (isAccountAddr ? getMeta('name') : '') || '';
+    const entityName = isAccountAddr
+        ? (formatAccountNameWithDomain(baseEntityName, rnsDomain) || undefined)
+        : meta?.name;
 
     const stakeColumns: StakeColumn[] = [
         ...(stakeAmount !== undefined ? [{ label: tt?.stake_history?.stake || tt?.account_summary?.stake_xrd || 'Stake', amount: stakeAmount, unit: 'XRD' }] : []),

@@ -2,15 +2,19 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download } from 'lucide-react';
+import { Download, Link2 } from 'lucide-react';
 
+import { SearchBar } from '@/components/ui/SearchBar';
+import { getKnownAccountLabel } from '@/features/dashboard/explorador/constants/wellKnownAddresses';
 import { useRadixWallet } from '@/features/wallet/hooks/useRadixWallet';
 import { gatewayPost } from '@/services/gateway/bases';
 import { truncateAddress } from '@/utils/formatters';
+import { useHolderConnections } from '../../hooks/useHolderConnections';
 import { useResourceHolders } from '../../hooks/useResourceHolders';
 import { useResourceLabels } from '../../hooks/useResourceLabels';
 import { isNonFungibleResource } from '../../lib/bulk-send';
 import { downloadTextFile } from '../../lib/file-utils';
+import { filterHolders, findFocusedHolderAccount } from '../../lib/holder-connections';
 import { holderStats, holdersToCsv } from '../../lib/resource-holders';
 import type { ConsoleToolProps } from '../ConsoleToolView';
 import { HoldersTable } from '../distribution/HoldersTable';
@@ -22,8 +26,8 @@ const pct = (share: number) => `${(share * 100).toLocaleString(undefined, { maxi
 
 /**
  * Who holds a token or NFT collection: every holder (page by page from the Gateway),
- * how concentrated it is and CSV export. Selecting or pasting a resource loads
- * its holders automatically without an extra button click.
+ * how concentrated it is, automatic connected-account bundle detection, and CSV export.
+ * Selecting or pasting a resource loads its holders automatically without an extra click.
  */
 export default function ResourceHoldersTool({ t }: ConsoleToolProps) {
   const labels = t.holders;
@@ -33,6 +37,32 @@ export default function ResourceHoldersTool({ t }: ConsoleToolProps) {
   const names = useResourceLabels([resource]);
 
   const trimmed = resource.trim();
+  const stats = holderStats(holders ?? []);
+  const scopeKey = `${activeNetwork}:${trimmed}`;
+  const [prevScope, setPrevScope] = useState(scopeKey);
+  const [connectedOnly, setConnectedOnly] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  if (scopeKey !== prevScope) {
+    setPrevScope(scopeKey);
+    setConnectedOnly(false);
+    setSearchQuery('');
+  }
+
+  const ranks: Record<string, number> = {};
+  if (holders) {
+    holders.forEach((h, i) => {
+      ranks[h.address] = i + 1;
+    });
+  }
+
+  const focusedAccount = findFocusedHolderAccount(holders, ranks, searchQuery);
+
+  const {
+    report: connectionsReport,
+    progress: connectionsProgress,
+    isLoading: connectionsLoading,
+    checkingAddress,
+  } = useHolderConnections(trimmed, holders, Number(stats.total), activeNetwork, focusedAccount);
 
   const { data: detectedNft } = useQuery({
     queryKey: ['console', 'resource-kind', activeNetwork, trimmed],
@@ -61,7 +91,18 @@ export default function ResourceHoldersTool({ t }: ConsoleToolProps) {
     }
   }, [activeNetwork, trimmed, load]);
 
-  const stats = holderStats(holders ?? []);
+  const connectedCount = connectionsReport ? Object.keys(connectionsReport.byAddress).length : 0;
+  const visibleHolders = holders
+    ? filterHolders(holders, {
+        query: searchQuery,
+        connectedOnly,
+        connections: connectionsReport?.byAddress,
+        ranks,
+        getKnownName: (addr) => getKnownAccountLabel(addr, activeNetwork)?.name,
+        formatBundleLabel: (id) => labels.bundleBadge.replace('{id}', String(id)),
+      })
+    : undefined;
+
   const resourceLabel = names[trimmed] ?? truncateAddress(trimmed, 10, 6);
 
   return (
@@ -126,7 +167,69 @@ export default function ResourceHoldersTool({ t }: ConsoleToolProps) {
             ))}
           </div>
 
-          <HoldersTable t={t} holders={holders} shareBase={Number(stats.total)} />
+          {connectionsLoading && connectionsProgress && (
+            <p className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
+              <span className="size-3 rounded-full border-2 border-current border-t-transparent animate-spin" />
+              {labels.detectingConnectionsProgress
+                .replaceAll('{checked}', String(connectionsProgress.checked))
+                .replaceAll('{total}', String(connectionsProgress.total))}
+            </p>
+          )}
+
+          {!connectionsLoading && checkingAddress && (
+            <p className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
+              <span className="size-3 rounded-full border-2 border-current border-t-transparent animate-spin" />
+              {labels.checkingAddressConnections.replace('{address}', truncateAddress(checkingAddress, 12, 6))}
+            </p>
+          )}
+
+          {!connectionsLoading && connectionsReport && connectionsReport.analyzedCount >= 2 && (
+            <p className="text-xs text-[var(--color-text-muted)]">
+              {connectionsReport.bundles.length > 0
+                ? labels.connectionsHint
+                    .replace('{bundles}', String(connectionsReport.bundles.length))
+                    .replace('{analyzed}', String(connectionsReport.analyzedCount))
+                : labels.noConnectionsFound.replace('{analyzed}', String(connectionsReport.analyzedCount))}
+            </p>
+          )}
+
+          {holders.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3">
+              <SearchBar
+                variant="sidebar"
+                id="holders-search"
+                className="flex-1 min-w-[220px]"
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder={labels.searchPlaceholder}
+              />
+              {!connectionsLoading && connectionsReport && connectionsReport.bundles.length > 0 && (
+                <button
+                  type="button"
+                  aria-pressed={connectedOnly}
+                  onClick={() => setConnectedOnly((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${
+                    connectedOnly
+                      ? 'bg-[var(--color-primary)] text-white border-[var(--color-primary)]'
+                      : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-card-border)] hover:text-[var(--color-text-main)] hover:border-[var(--color-primary)]/50'
+                  }`}
+                >
+                  <Link2 className="size-3.5" />
+                  {labels.filterConnectedOnly.replace('{count}', String(connectedCount))}
+                </button>
+              )}
+            </div>
+          )}
+
+          <HoldersTable
+            key={scopeKey}
+            t={t}
+            holders={visibleHolders ?? []}
+            ranks={ranks}
+            shareBase={Number(stats.total)}
+            connections={connectionsReport?.byAddress}
+            showConnectionsColumn
+          />
         </section>
       )}
     </div>

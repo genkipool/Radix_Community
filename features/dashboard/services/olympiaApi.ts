@@ -94,11 +94,11 @@ export const olympiaKeys = {
 const FINAL = { staleTime: Infinity, gcTime: 30 * 60_000, retry: 1 } as const;
 
 /** The Olympia address a Babylon account came from (null: it did not exist on Olympia). Mainnet only. */
-export function useOlympiaLink(babylonAddress: string, network: string) {
+export function useOlympiaLink(babylonAddress: string, network: string, enabled = true) {
   return useQuery({
     queryKey: olympiaKeys.link(babylonAddress),
     queryFn: () => olympiaApi.link(babylonAddress),
-    enabled: network === 'mainnet' && babylonAddress.startsWith('account_rdx1'),
+    enabled: enabled && network === 'mainnet' && babylonAddress.startsWith('account_rdx1'),
     ...FINAL,
   });
 }

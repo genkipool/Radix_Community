@@ -192,3 +192,66 @@ export function buildFundsFlowExport(
         notes: 'Counterparties are worked out from each transaction\'s net balance changes; where several are on the other side the amount is shared in proportion. A destination pattern of kind "collector" only describes behaviour (it passes most of what it receives to an account many others also feed); nothing on the ledger says an address belongs to an exchange.',
     };
 }
+
+export const FUNDS_FLOW_FILTER_KEYS = [
+    'accounts_only',
+    'non_accounts_only',
+    'exclude_cex',
+    'only_known',
+    'bidirectional',
+    'received_only',
+    'sent_only',
+] as const;
+
+export type FundsFlowFilterKey = (typeof FUNDS_FLOW_FILTER_KEYS)[number];
+
+export interface FilteredFundsFlowResult {
+    counterparties: Counterparty[];
+    received: number;
+    sent: number;
+    showReceived: boolean;
+    showSent: boolean;
+}
+
+const isAccountCounterparty = (address: string) =>
+    address.startsWith('account_') || address.startsWith('rdx1');
+
+export function filterFundsFlow(
+    flow: FundsFlow,
+    activeFilters: readonly FundsFlowFilterKey[],
+    options: {
+        isKnownAccount?: (address: string) => boolean;
+        isCexAccount?: (address: string) => boolean;
+        hints?: Record<string, DestinationHint>;
+    } = {},
+): FilteredFundsFlowResult {
+    const hasIn = activeFilters.includes('received_only');
+    const hasOut = activeFilters.includes('sent_only');
+    const showReceived = !hasOut || hasIn;
+    const showSent = !hasIn || hasOut;
+
+    const wantAccounts = activeFilters.includes('accounts_only');
+    const wantNonAccounts = activeFilters.includes('non_accounts_only');
+    const excludeCex = activeFilters.includes('exclude_cex');
+    const onlyKnown = activeFilters.includes('only_known');
+    const bidirectional = activeFilters.includes('bidirectional');
+
+    const counterparties = flow.counterparties.filter((c) => {
+        if (wantAccounts && !wantNonAccounts && !isAccountCounterparty(c.address)) return false;
+        if (wantNonAccounts && !wantAccounts && isAccountCounterparty(c.address)) return false;
+        if (excludeCex && (options.isCexAccount?.(c.address) || options.hints?.[c.address]?.kind === 'collector')) {
+            return false;
+        }
+        if (onlyKnown && !options.isKnownAccount?.(c.address)) return false;
+        if (bidirectional && !(c.received > 0 && c.sent > 0)) return false;
+        return true;
+    });
+
+    return {
+        counterparties,
+        received: counterparties.reduce((sum, c) => sum + c.received, 0),
+        sent: counterparties.reduce((sum, c) => sum + c.sent, 0),
+        showReceived,
+        showSent,
+    };
+}

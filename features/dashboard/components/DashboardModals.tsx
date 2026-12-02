@@ -41,6 +41,7 @@ export const DashboardModals = ({
   locale,
   marketData,
   expandedAccount,
+  resolvedRnsDomain = null,
 }: DashboardModalsProps) => {
 
   return (
@@ -185,6 +186,7 @@ export const DashboardModals = ({
             <div className="w-full max-w-[1600px] mx-auto pointer-events-auto flex flex-col h-[calc(100dvh-2rem)]">
               <EntityCard
                 address={expandedAccount}
+                preferredDomain={resolvedRnsDomain?.addresses.includes(expandedAccount) ? resolvedRnsDomain.domain : null}
                 columns={1}
                 isExpanded={true}
                 onExpand={closeExpanded}

@@ -2,11 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import logger from '@/lib/logger';
 import { validateNetwork, validateCursor } from '@/utils/apiValidation';
 import { GATEWAY_BASES } from '@/services/gateway/bases';
+import { withRetry } from '@/services/gateway/client';
 import { getXrdAddress } from '@/features/dashboard/explorador/constants';
 import { after } from 'next/server';
 import { readTopLsu, advanceTopLsu } from '@/services/gateway/rankings';
 import { readAccessControllers, advanceAccessControllers } from '@/services/gateway/accessControllers';
 import { readValidatorWatch } from '@/services/gateway/validatorWatch';
+import { readXrdDomains, advanceXrdDomains } from '@/services/gateway/xrdDomains';
 
 /** Accounts per page of the rankings that are stored whole and paged here (LSU positions, Access Controllers). */
 const LSU_PAGE = 25;
@@ -45,7 +47,14 @@ interface HolderItem {
 export async function GET(request: NextRequest) {
     const { searchParams } = request.nextUrl;
     const type = searchParams.get('type');
-    if (type !== 'top_accounts' && type !== 'top_lsu' && type !== 'access_controllers' && type !== 'owner_unlocks' && type !== 'fee_changes') {
+    if (
+        type !== 'top_accounts' &&
+        type !== 'xrd_domains' &&
+        type !== 'top_lsu' &&
+        type !== 'access_controllers' &&
+        type !== 'owner_unlocks' &&
+        type !== 'fee_changes'
+    ) {
         return NextResponse.json({ error: 'unsupported_ranking' }, { status: 400 });
     }
     const network = validateNetwork(searchParams.get('network'));
@@ -132,18 +141,56 @@ export async function GET(request: NextRequest) {
         }
     }
 
+    if (type === 'xrd_domains') {
+        const rawOffset = searchParams.get('cursor');
+        const offset = rawOffset && /^\d{1,5}$/.test(rawOffset) ? Number(rawOffset) : 0;
+        try {
+            let state = await readXrdDomains(network);
+            if (state.accounts.length === 0 && state.wantsStep) {
+                await advanceXrdDomains(network);
+                state = await readXrdDomains(network);
+            }
+            if (state.wantsStep) after(() => advanceXrdDomains(network));
+            const page = state.accounts.slice(offset, offset + LSU_PAGE);
+            return NextResponse.json({
+                accounts: page.map(a => ({ address: a.address, amount: String(a.xrd) })),
+                nextCursor: offset + LSU_PAGE < state.accounts.length ? String(offset + LSU_PAGE) : undefined,
+                partial: state.partial,
+            }, {
+                headers: {
+                    'Cache-Control': state.wantsStep
+                        ? 'public, s-maxage=15, stale-while-revalidate=30'
+                        : 'public, s-maxage=60, stale-while-revalidate=300',
+                },
+            });
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            logger.error({ err: error, network }, 'XRD domains ranking error: %s', message);
+            return NextResponse.json({ error: 'rankings_unavailable' }, {
+                status: 503,
+                headers: { 'Cache-Control': 'no-store', 'Retry-After': '5' },
+            });
+        }
+    }
+
     const cursor = validateCursor(searchParams.get('cursor'));
 
     try {
-        const res = await fetch(`${GATEWAY_BASES[network]}/extensions/resource-holders/page`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ resource_address: getXrdAddress(network), limit_per_page: HOLDERS_PAGE, cursor }),
-            next: { revalidate: 300 },
+        const data = await withRetry(async () => {
+            const res = await fetch(`${GATEWAY_BASES[network]}/extensions/resource-holders/page`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ resource_address: getXrdAddress(network), limit_per_page: HOLDERS_PAGE, cursor }),
+                next: { revalidate: 300 },
+            });
+            if (!res.ok) {
+                throw Object.assign(new Error(`Gateway ${res.status}`), {
+                    status: res.status,
+                    headers: { 'retry-after': res.headers?.get?.('retry-after') ?? '' },
+                });
+            }
+            return (await res.json()) as { items?: HolderItem[]; next_cursor?: string | null };
         });
-        if (!res.ok) throw new Error(`Gateway ${res.status}`);
-
-        const data = (await res.json()) as { items?: HolderItem[]; next_cursor?: string | null };
         const accounts = (data.items ?? [])
             .filter(item => item.holder_address.startsWith('account_'))
             .map(item => ({ address: item.holder_address, amount: item.amount }));

@@ -2,6 +2,7 @@ import React from 'react';
 import type { Validator, TransactionInfo, NetworkStats } from '@/types/radix';
 import type { DashboardView, Network, TranslationsT, MarketData } from './core.types';
 import type { CalendarTranslations } from '@/components/ui/CalendarDropdown';
+import type { RnsLookupState } from '../hooks/useDashboardUrlSync';
 
 export interface StatCardProps {
     icon: React.ReactNode;
@@ -72,6 +73,7 @@ export interface DashboardToolbarProps {
     onFilterFavoriteToggle: (key: string) => void;
     isWalletFilterActive: boolean;
     onWalletFilterChange: (v: boolean) => void;
+    rnsLookup?: RnsLookupState | null;
     dt?: Partial<TranslationsT['dashboard']>;
 }
 
@@ -108,6 +110,9 @@ export interface DashboardCardGridProps {
     locale: string;
     /** Entity cards above the transactions, in order; each address picks its own card. */
     entitiesToShow?: string[];
+    /** Exact RNS domain currently resolved from the search bar so matching cards display it directly. */
+    resolvedRnsDomain?: { addresses: string[]; domain: string } | null;
+    rnsLookup?: RnsLookupState | null;
     /** A ranking is on: its entities stand in for the transaction list. */
     rankingActive?: boolean;
     loadingRanking?: boolean;
@@ -140,6 +145,7 @@ export interface DashboardModalsProps {
     locale: string;
     marketData?: MarketData | null;
     expandedAccount?: string | null;
+    resolvedRnsDomain?: { addresses: string[]; domain: string } | null;
 }
 
 export interface DetailRowProps {

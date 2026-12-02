@@ -18,6 +18,10 @@ interface UseInfiniteScrollTxOptions {
   fetchNextPage:       () => void;
   /** How many transactions are currently loaded in the query cache. */
   loadedCount:         number;
+  /** Items revealed initially and per scroll step (defaults to TRANSACTION_PAGE_SIZE). */
+  pageSize?:           number;
+  /** Changing this key resets the revealed window back to `pageSize`. */
+  resetKey?:           string;
 }
 
 /**
@@ -36,9 +40,22 @@ interface UseInfiniteScrollTxOptions {
  * a spinner feeds back into scrollHeight and makes the footer flicker.
  */
 export function useInfiniteScrollTx({
-  activeView, hasNextPage, isFetchingNextPage, fetchNextPage, loadedCount,
+  activeView,
+  hasNextPage,
+  isFetchingNextPage,
+  fetchNextPage,
+  loadedCount,
+  pageSize = TRANSACTION_PAGE_SIZE,
+  resetKey = '',
 }: UseInfiniteScrollTxOptions): number {
-  const [visibleCount, setVisibleCount] = useState(TRANSACTION_PAGE_SIZE);
+  const scope = `${pageSize}:${resetKey}`;
+  const [prevScope, setPrevScope] = useState(scope);
+  const [visibleCount, setVisibleCount] = useState(pageSize);
+
+  if (scope !== prevScope) {
+    setPrevScope(scope);
+    setVisibleCount(pageSize);
+  }
 
   useEffect(() => {
     if (activeView !== 'transactions') return;
@@ -53,7 +70,7 @@ export function useInfiniteScrollTx({
         if (scrolled >= total - 800) {
           if (visibleCount < loadedCount) {
             // Reveal more of what is already here: no network, no waiting.
-            setVisibleCount((n) => n + TRANSACTION_PAGE_SIZE);
+            setVisibleCount((n) => n + pageSize);
           } else if (hasNextPage && !isFetchingNextPage) {
             fetchNextPage();
           }
@@ -65,7 +82,7 @@ export function useInfiniteScrollTx({
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll(); // check immediately in case page is already short enough
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [activeView, hasNextPage, isFetchingNextPage, fetchNextPage, visibleCount, loadedCount]);
+  }, [activeView, hasNextPage, isFetchingNextPage, fetchNextPage, visibleCount, loadedCount, pageSize]);
 
   return visibleCount;
 }
