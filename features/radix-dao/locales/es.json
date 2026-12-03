@@ -22,11 +22,11 @@
       "title": "DAO",
       "subtitle": "Una Organización Autónoma Descentralizada sin ánimo de lucro registrada bajo las leyes de las Islas Marshall, propiedad de los titulares de XRD y dirigida por ellos. Cualquiera con XRD puede proponer, votar, presentarse a elecciones y verificar cada regla on-chain.",
       "ctaDocs": "Descargar PDFs Oficiales (26)",
-      "ctaVote": "Votar en Elección #1",
+      "ctaVote": "Ver resultados de Elección #1",
       "ctaVerify": "Verificar On-Chain y SHA-256",
       "phaseBannerLabel": "Fase Actual",
-      "phaseBannerTitle": "Elección #1 abierta: vota a los 7 miembros del Consejo Permanente",
-      "phaseBannerDesc": "GP-PRE-1 se aprobó el 2 de octubre, Radix DAO LLC se constituyó el 9 de octubre y el sondeo TC#4 aprobó la papeleta de 14 candidatos. La Elección #1 por Juicio Mayoritario está abierta del 26 de noviembre al 3 de diciembre de 2026 en vote.radixdao.org/election/1 para cubrir 7 plazas (mínimo 5 para activar la DAO).",
+      "phaseBannerTitle": "Elección #1 cerrada: elegidos los 7 miembros del Consejo Permanente",
+      "phaseBannerDesc": "La Elección #1 por Juicio Mayoritario cerró el 3 de diciembre de 2026 con quórum cumplido (~1.750 M XRD) y las 7 plazas cubiertas (Alfred_Dulaire, Tadas_GetRadix, linuxxx, Kadafi_Enduro, dazligth, Peterjan y Leonets), más 3 candidatos en reserva (Markus, Genkipool y Robellino1). Tras la ventana de impugnación de 48 h, el KYC y la toma de posesión, el siguiente hito es la Votación de Activación (GP-ACTIVATE-1).",
       "facts": {
         "entityValue": "Radix DAO LLC (Sin ánimo de lucro)",
         "formedLabel": "Fecha de Constitución",
@@ -134,14 +134,14 @@
         {
           "code": "GP-ELECT-1",
           "title": "Elección del Consejo Permanente (RAC)",
-          "status": "next",
-          "date": "Elección #1 abierta (26 nov – 3 dic 2026) · 14 candidatos · 7 plazas",
-          "desc": "TC#4 aprobó la lista definitiva de 14 candidatos. La Elección #1 por Juicio Mayoritario está abierta en vote.radixdao.org/election/1 hasta el 3 de diciembre de 2026 para cubrir 7 plazas (mínimo 5 cubiertas, mandatos de 6 meses)."
+          "status": "completed",
+          "date": "Completada · 3 dic 2026 · 7 plazas cubiertas + 3 reserva (~1.750 M XRD)",
+          "desc": "La Elección #1 por Juicio Mayoritario cerró el 3 de diciembre de 2026 con quórum cumplido y 7 plazas cubiertas (Alfred_Dulaire, Tadas_GetRadix, linuxxx, Kadafi_Enduro, dazligth, Peterjan y Leonets) más 3 reservas por 90 días (Markus, Genkipool y Robellino1), superando el mínimo de 5 para activar la DAO. Pendiente de la ventana de impugnación de 48 h, KYC y aceptación escrita."
         },
         {
           "code": "GP-ACTIVATE-1",
           "title": "Votación de Activación",
-          "status": "upcoming",
+          "status": "next",
           "date": "Voto constitucional · ≥ 66% SÍ / ≥ 10% quórum",
           "desc": "Única votación vinculante previa a la activación que confirma todas las condiciones del Anexo 5 del Operating Agreement. Establece la Fecha de Activación: la DAO pasa a ser Algorítmicamente Gobernada y los votos pasan a ser jurídicamente vinculantes."
         }
@@ -365,23 +365,44 @@
       "handoverTitle": "Traspaso de Activos con Radix Foundation (FND)",
       "handoverDesc": "El traspaso operativo sigue en marcha sin bloqueos (solo retrasos puntuales de disponibilidad y detalles operativos). Ambas partes tienen fijada una reunión el 23 de noviembre de 2026 para cerrar el calendario definitivo de formalización y ejecución.",
       "permanentTitle": "Consejo Permanente (Permanent RAC)",
-      "permanentBadge": "Elección #1 abierta (26 nov – 3 dic 2026) · 7 plazas",
-      "permanentDesc": "Órgano permanente de supervisión bajo el Mandato RAC ratificado (2 oct 2026). Tras aprobarse la lista oficial de 14 candidatos en TC#4, la Elección #1 por Juicio Mayoritario está abierta del 26 de noviembre al 3 de diciembre de 2026 para cubrir 7 plazas (mínimo 5 para activar la DAO). No puede anular votos válidos y debe proponer un auditor independiente de tesorería en su primer trimestre.",
+      "permanentBadge": "Elección #1 cerrada (3 dic 2026) · 7 plazas + 3 reserva",
+      "permanentDesc": "Órgano permanente de supervisión bajo el Mandato RAC ratificado (2 oct 2026). La Elección #1 por Juicio Mayoritario cerró el 3 de diciembre de 2026 con las 7 plazas cubiertas (y 3 candidatos en lista de reserva por 90 días), cumpliendo el umbral mínimo de 5 plazas para activar la DAO; toma posesión tras la ventana de 48 h, KYC y aceptación escrita. No puede anular votos válidos y debe proponer un auditor independiente de tesorería en su primer trimestre.",
       "permanentCta": "Ver candidatos y debate en RadixTalk",
-      "candidatesTitle": "Candidatos al Consejo Permanente (Elección #1 · GP-ELECT-1)",
-      "candidatesBadge": "14 candidatos oficiales · Elección #1 abierta",
-      "candidatesDesc": "Lista definitiva de 14 candidatos aprobada en TC#4 y sometida a votación en la Elección #1 por Juicio Mayoritario (del 26 de noviembre al 3 de diciembre de 2026) para cubrir 7 plazas. Cada votante califica a los 14 candidatos en una escala de 5 grados.",
-      "tc4Cta": "Votar en la Elección #1",
+      "candidatesTitle": "Resultados de la Elección #1 · Consejo Permanente (GP-ELECT-1)",
+      "candidatesBadge": "14 candidatos · 7 elegidos · 3 reserva",
+      "candidatesDesc": "Resultado final de los 14 candidatos en la Elección #1 por Juicio Mayoritario (26 de noviembre – 3 de diciembre de 2026, ~1.750 M XRD): 7 elegidos para el Consejo Permanente y 3 en la lista de reserva de 90 días.",
+      "tc4Cta": "Ver resultados de Elección #1",
       "candidateViewThread": "Ver candidatura",
       "candidateTracBadge": "TRAC actual",
       "candidateTracTitle": "Miembro en ejercicio del Consejo de Transición (TRAC) que se presenta también al Consejo Permanente.",
       "candidateCommunityBadge": "Comunidad",
       "candidateCommunityTitle": "Candidato independiente de la comunidad incluido en la papeleta oficial de TC#4.",
+      "candidateOutcomes": {
+        "elected": "Elegido",
+        "electedTip": "Elegido para uno de los 7 escaños del Consejo Permanente (pendiente de ventana de 48 h, KYC y toma de posesión).",
+        "reserve": "Reserva",
+        "reserveTip": "Supera la nota mínima y entra en la lista de reserva de 90 días (hasta el 3 de marzo de 2027).",
+        "not_elected": "No elegido",
+        "not_electedTip": "Quedó por debajo de la nota mínima exigida (Bueno) en Juicio Mayoritario."
+      },
+      "candidateGrades": {
+        "excellent": "Excelente",
+        "very_good": "Muy bueno",
+        "good": "Bueno",
+        "acceptable": "Aceptable",
+        "poor": "Deficiente"
+      },
+      "candidateGroups": {
+        "elected": "Consejo Permanente electo · 7 plazas",
+        "reserve": "Lista de reserva · 90 días",
+        "not_elected": "Por debajo de la nota mínima"
+      },
       "candidatesHeaders": {
         "number": "#",
         "candidate": "Candidato",
+        "grade": "Nota",
         "background": "Perfil y Enfoque",
-        "status": "Origen",
+        "status": "Resultado",
         "thread": "RadixTalk"
       },
       "candidates": {

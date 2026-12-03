@@ -49,10 +49,18 @@ describe('Radix DAO data & i18n integrity', () => {
     expect(DAO_TRANSITION_COUNCIL).toHaveLength(5);
     expect(DAO_TRANSITION_COUNCIL.filter((m) => m.isLlcMember)).toHaveLength(3);
     expect(DAO_PERMANENT_CANDIDATES).toHaveLength(14);
+    expect(DAO_PERMANENT_CANDIDATES.map((c) => c.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DAO_PERMANENT_CANDIDATES.filter((c) => c.outcome === 'elected')).toHaveLength(7);
+    expect(DAO_PERMANENT_CANDIDATES.filter((c) => c.outcome === 'reserve')).toHaveLength(3);
+    expect(DAO_PERMANENT_CANDIDATES.filter((c) => c.outcome === 'not_elected')).toHaveLength(4);
     for (const c of DAO_PERMANENT_CANDIDATES) {
       expect(c.threadUrl).toMatch(/^https:\/\/radixtalk\.com\/t\//);
       expect(enDict.radixDao.people.candidates[c.id as keyof typeof enDict.radixDao.people.candidates]).toBeDefined();
       expect(esDict.radixDao.people.candidates[c.id as keyof typeof esDict.radixDao.people.candidates]).toBeDefined();
+      expect(enDict.radixDao.people.candidateOutcomes[c.outcome]).toBeDefined();
+      expect(esDict.radixDao.people.candidateOutcomes[c.outcome]).toBeDefined();
+      expect(enDict.radixDao.people.candidateGrades[c.grade]).toBeDefined();
+      expect(esDict.radixDao.people.candidateGrades[c.grade]).toBeDefined();
     }
     expect(DAO_ON_CHAIN_ENTITIES).toHaveLength(10);
     expect(DAO_ON_CHAIN_ENTITIES.filter((e) => e.status === 'live')).toHaveLength(6);
