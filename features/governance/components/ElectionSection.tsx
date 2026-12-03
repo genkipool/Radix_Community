@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Crown, Scale, ShieldCheck, Vote } from 'lucide-react';
+import { Crown, Scale, Shield, ShieldCheck, Vote } from 'lucide-react';
 import type { MajorityJudgmentElectionData } from '../types';
 import type { GovernanceElectionSpec } from '../lib/governanceVotes';
 import {
@@ -11,7 +11,10 @@ import {
     bandHint,
     gradeLabel,
     isCandidateElected,
+    isCandidateReserve,
     parseQuantile,
+    resolveCandidateBand,
+    resolveCandidateRankMap,
 } from '../lib/majorityJudgment';
 import { fill, formatDate, formatPct, formatXrd, formatXrdFull } from '../lib/format';
 import type { G } from './GovernanceBadges';
@@ -73,7 +76,7 @@ export function GradeDistributionBar({
 }
 
 export function electionOutcomeBadge(outcome: string, mj: MjDict | undefined): { label: string; cls: string } {
-    if (outcome === 'ELECTED') {
+    if (outcome === 'ELECTED' || outcome === 'SEATED') {
         return {
             label: mj?.outcome_elected ?? '',
             cls: 'border-[var(--color-accent)]/40 bg-[var(--color-accent)]/15 text-[var(--color-accent)]',
@@ -247,8 +250,9 @@ export function ElectionCandidatesKpiGrid({
     const mj = g.mj;
     const totalPower = Number(electionData.totalVotingPower) || 0;
     const resultById = new Map(electionData.candidateResults.map(r => [r.candidateId, r]));
+    const rankById = resolveCandidateRankMap(electionData.candidateResults);
     const ranked = [...election.candidates].sort(
-        (a, b) => (resultById.get(a.id)?.rank ?? 999) - (resultById.get(b.id)?.rank ?? 999),
+        (a, b) => (rankById.get(a.id) ?? 999) - (rankById.get(b.id) ?? 999) || a.id - b.id,
     );
     const seats = election.seatCount ?? 0;
 
@@ -259,11 +263,16 @@ export function ElectionCandidatesKpiGrid({
                 if (!res) return null;
                 const inSeats = seats > 0 && idx < seats;
                 const qualifyingXrd = Number(res.histogram[res.qualifyingGrade]) || 0;
+                const rank = rankById.get(candidate.id) ?? res.rank;
+                const rankText = rank !== null ? `#${rank}` : '—';
+                const band = resolveCandidateBand(res);
+                const elected = isCandidateElected(res, idx, seats);
+                const reserve = isCandidateReserve(res, idx, seats);
 
                 return (
                     <div
                         key={candidate.id}
-                        title={`${candidate.displayName} · #${res.rank} · ${gradeLabel(mj, res.qualifyingGrade)}`}
+                        title={`${candidate.displayName} · ${rankText} · ${gradeLabel(mj, res.qualifyingGrade)}`}
                         className={`min-w-0 flex flex-col justify-between gap-2 rounded-2xl border p-3 transition-colors ${
                             inSeats
                                 ? 'border-[var(--color-primary)]/35 bg-[var(--color-card-bg)]'
@@ -275,7 +284,7 @@ export function ElectionCandidatesKpiGrid({
                                 {candidate.displayName}
                             </span>
                             <span className={`shrink-0 font-mono text-[10px] font-bold ${inSeats ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-muted)]'}`}>
-                                #{res.rank}
+                                {rankText}
                             </span>
                         </div>
 
@@ -284,14 +293,21 @@ export function ElectionCandidatesKpiGrid({
                                 <span className={`block truncate text-sm font-black leading-none ${res.electable ? 'text-[var(--color-accent)]' : 'text-[var(--color-text-main)]'}`}>
                                     {gradeLabel(mj, res.qualifyingGrade)}
                                 </span>
-                                {isCandidateElected(res, idx, seats) && (
+                                {elected ? (
                                     <span
                                         className="inline-flex shrink-0 cursor-help"
                                         title={fill(mj?.elected_crown_tip ?? mj?.outcome_elected ?? '', { seats: String(seats) })}
                                     >
                                         <Crown className="size-3.5 text-[var(--color-primary)]" aria-hidden="true" />
                                     </span>
-                                )}
+                                ) : reserve ? (
+                                    <span
+                                        className="inline-flex shrink-0 cursor-help"
+                                        title={mj?.reserve_icon_tip ?? mj?.outcome_reserve ?? ''}
+                                    >
+                                        <Shield className="size-3.5 text-[var(--color-secondary)]" aria-hidden="true" />
+                                    </span>
+                                ) : null}
                             </div>
                             <GradeDistributionBar
                                 histogram={res.histogram}
@@ -309,9 +325,9 @@ export function ElectionCandidatesKpiGrid({
                             </span>
                             <span
                                 className="shrink-0 font-bold text-[var(--color-text-secondary)] cursor-help"
-                                title={bandHint(mj, res.band)}
+                                title={bandHint(mj, band)}
                             >
-                                {res.band}
+                                {band}
                             </span>
                         </div>
                     </div>
@@ -339,8 +355,9 @@ export function ElectionResultsSummaryCard({
     const mj = g.mj;
     const totalPower = Number(electionData.totalVotingPower) || 0;
     const resultById = new Map(electionData.candidateResults.map(r => [r.candidateId, r]));
+    const rankById = resolveCandidateRankMap(electionData.candidateResults);
     const ranked = [...election.candidates].sort(
-        (a, b) => (resultById.get(a.id)?.rank ?? 999) - (resultById.get(b.id)?.rank ?? 999),
+        (a, b) => (rankById.get(a.id) ?? 999) - (rankById.get(b.id) ?? 999) || a.id - b.id,
     );
     const seats = election.seatCount ?? 0;
 
@@ -414,7 +431,10 @@ export function ElectionResultsSummaryCard({
                                 <div className="flex items-center justify-between gap-2 text-xs">
                                     <div className="flex items-center gap-2 min-w-0">
                                         <span className={`font-mono text-[11px] font-bold w-6 shrink-0 ${inSeatRange ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-muted)]'}`}>
-                                            #{res.rank}
+                                            {(() => {
+                                                const rank = rankById.get(candidate.id) ?? res.rank;
+                                                return rank !== null ? `#${rank}` : '—';
+                                            })()}
                                         </span>
                                         <span className="font-bold text-[var(--color-text-main)] truncate">
                                             {candidate.displayName}

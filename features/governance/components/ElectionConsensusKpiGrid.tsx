@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronDown, Crown, Scale } from 'lucide-react';
+import { ChevronDown, Crown, Scale, Shield } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { Portal } from '@/components/ui/Portal';
 import { SelectPopup, SelectPopupEmpty, SelectPopupRow, SelectPopupTabs, selectPopupTabsWidth } from '@/components/ui/SelectPopup';
@@ -151,6 +151,7 @@ export function ElectionMethodCandidatesGrid({
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 gap-2.5">
             {summary.standings.map(cand => {
                 const elected = cand.outcome === 'elected';
+                const reserve = cand.outcome === 'reserve';
                 const tiedAtCutoff = cand.outcome === 'tied';
                 const belowFloor = !cand.electable;
                 const entered = enteredSet.has(cand.label);
@@ -167,7 +168,9 @@ export function ElectionMethodCandidatesGrid({
                                 ? fill(c.election_card_dropped_tip ?? '', { seats: String(summary.seatCount) })
                                 : elected
                                     ? fill(mj?.elected_crown_tip ?? mj?.outcome_elected ?? '', { seats: String(summary.seatCount) })
-                                    : '';
+                                    : reserve
+                                        ? (mj?.reserve_icon_tip ?? mj?.outcome_reserve ?? '')
+                                        : '';
                 const cardTitle = statusReason
                     ? `${cand.label} · #${cand.rank} · ${gradeLabel(mj, cand.qualifyingGrade)} — ${statusReason}`
                     : `${cand.label} · #${cand.rank} · ${gradeLabel(mj, cand.qualifyingGrade)}`;
@@ -240,6 +243,13 @@ export function ElectionMethodCandidatesGrid({
                                         title={fill(c.election_card_below_min_tip ?? '', { minGrade: minGradeLabel })}
                                     >
                                         {c.election_card_below_min_badge ?? ''}
+                                    </span>
+                                ) : reserve ? (
+                                    <span
+                                        className="inline-flex shrink-0 cursor-help"
+                                        title={mj?.reserve_icon_tip ?? mj?.outcome_reserve ?? ''}
+                                    >
+                                        <Shield className="size-3.5 text-[var(--color-secondary)]" aria-hidden="true" />
                                     </span>
                                 ) : null}
                             </div>

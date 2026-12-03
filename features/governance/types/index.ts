@@ -19,10 +19,10 @@ export interface MajorityJudgmentCandidateResult {
     powerBelow: string;
     p: string;
     q: string;
-    band: string;
+    band: string | null;
     electable: boolean;
-    rank: number;
-    tieGroupId: number;
+    rank: number | null;
+    tieGroupId: number | null;
     outcome: string;
 }
 

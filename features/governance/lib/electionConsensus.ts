@@ -1,5 +1,5 @@
 import type { MajorityJudgmentElectionData } from '../types';
-import { parseQuantile } from './majorityJudgment';
+import { parseQuantile, resolveCandidateRankMap } from './majorityJudgment';
 import { fairEffectiveScore } from './consensusResistance';
 import type { MethodFamily, MethodKey } from './methodCatalog';
 import type { MethodResult } from './votingMethods';
@@ -268,14 +268,19 @@ export function computeElectionConsensus(
     // (shown above, with a note when its totals differ) is only a fallback.
     const officialResults = baselineElectionData?.candidateResults ?? [];
     const useOfficialBaseline = !current?.electionSummary && officialResults.length > 0;
+    const officialRankById = useOfficialBaseline
+        ? resolveCandidateRankMap(officialResults)
+        : new Map<number, number>();
     const baselineSorted = useOfficialBaseline
-        ? [...officialResults].sort((a, b) => a.rank - b.rank || a.candidateId - b.candidateId)
+        ? [...officialResults].sort(
+            (a, b) => (officialRankById.get(a.candidateId) ?? 999) - (officialRankById.get(b.candidateId) ?? 999) || a.candidateId - b.candidateId,
+        )
         : [];
     const currentElectedIds = useOfficialBaseline
         ? new Set(baselineSorted.slice(0, seatCount).map(c => c.candidateId))
         : new Set(current?.electionSummary?.elected.map(c => c.id) ?? []);
     const currentRankById = useOfficialBaseline
-        ? new Map(officialResults.map(c => [c.candidateId, c.rank]))
+        ? officialRankById
         : new Map(current?.electionSummary?.standings.map(c => [c.id, c.rank]) ?? []);
     const hasBaseline = useOfficialBaseline || current != null;
 
