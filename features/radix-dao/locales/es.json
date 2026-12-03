@@ -122,30 +122,117 @@
           "title": "Ratificación Constitucional",
           "status": "completed",
           "date": "Aprobada el 2 de octubre de 2026 · On-chain en vote.radixdao.org",
-          "desc": "La comunidad ratificó el Charter, la biblioteca de 20 políticas operativas y el Certificado de Firma oficial (Condición de Activación 6). Los 21 PDFs firmados incluyen hashes SHA-256."
+          "desc": "La comunidad ratificó el Charter, la biblioteca de 20 políticas operativas y el Certificado de Firma oficial (Condición de Activación 6). Los 21 PDFs firmados incluyen hashes SHA-256.",
+          "sources": [
+            { "label": "Charter v1.0.0", "href": "#doc-charter" },
+            { "label": "Operating Agreement Anexo 5 · Cond. 6", "href": "#doc-operating-agreement" }
+          ]
         },
         {
           "code": "CONSTITUCIÓN",
           "title": "Constitución Legal de Radix DAO LLC",
           "status": "completed",
           "date": "Completada · 9 de octubre de 2026",
-          "desc": "El Consejo de Transición registró el Certificado de Constitución y el Operating Agreement en las Islas Marshall (MIDAO #10280-26; Licencia RMI-2026-65 otorgada el 8 oct 2026). Gestionada por miembros hasta la activación."
+          "desc": "El Consejo de Transición registró el Certificado de Constitución y el Operating Agreement en las Islas Marshall (MIDAO #10280-26; Licencia RMI-2026-65 otorgada el 8 oct 2026). Gestionada por miembros hasta la activación.",
+          "sources": [
+            { "label": "Certificado de Constitución", "href": "#doc-certificate-of-formation" },
+            { "label": "Operating Agreement", "href": "#doc-operating-agreement" },
+            { "label": "Licencia RMI-2026-65", "href": "#doc-foreign-investment-business-license" }
+          ]
         },
         {
           "code": "GP-ELECT-1",
           "title": "Elección del Consejo Permanente (RAC)",
           "status": "completed",
           "date": "Completada · 3 dic 2026 · 7 plazas cubiertas + 3 reserva (~1.750 M XRD)",
-          "desc": "La Elección #1 por Juicio Mayoritario cerró el 3 de diciembre de 2026 con quórum cumplido y 7 plazas cubiertas (Alfred_Dulaire, Tadas_GetRadix, linuxxx, Kadafi_Enduro, dazligth, Peterjan y Leonets) más 3 reservas por 90 días (Markus, Genkipool y Robellino1), superando el mínimo de 5 para activar la DAO. Pendiente de la ventana de impugnación de 48 h, KYC y aceptación escrita."
+          "desc": "La Elección #1 por Juicio Mayoritario cerró el 3 de diciembre de 2026 con quórum cumplido y 7 plazas cubiertas (Alfred_Dulaire, Tadas_GetRadix, linuxxx, Kadafi_Enduro, dazligth, Peterjan y Leonets) más 3 reservas por 90 días (Markus, Genkipool y Robellino1), superando el mínimo de 5 para activar la DAO. Pendiente de la ventana de impugnación de 48 h, KYC y aceptación escrita.",
+          "sources": [
+            { "label": "Resultados Elección #1", "href": "/governance/radix-dao/election/1?tab=results" },
+            { "label": "Sondeo TC#4", "href": "/governance/radix-dao/temperature-check/4?tab=results" },
+            { "label": "Política Electoral §7A", "href": "#doc-elections-and-role-governance-policy" }
+          ]
         },
         {
           "code": "GP-ACTIVATE-1",
           "title": "Votación de Activación",
           "status": "next",
-          "date": "Voto constitucional · ≥ 66% SÍ / ≥ 10% quórum",
-          "desc": "Única votación vinculante previa a la activación que confirma todas las condiciones del Anexo 5 del Operating Agreement. Establece la Fecha de Activación: la DAO pasa a ser Algorítmicamente Gobernada y los votos pasan a ser jurídicamente vinculantes."
+          "date": "Voto constitucional (5–7 días) · ≥ 66% SÍ / ≥ 10% quórum",
+          "desc": "Única votación vinculante previa a la activación que confirma todas las condiciones del Anexo 5 del Operating Agreement. Establece la Fecha de Activación: la DAO pasa a ser Algorítmicamente Gobernada y los votos pasan a ser jurídicamente vinculantes.",
+          "sources": [
+            { "label": "Operating Agreement §8.5–§8.8", "href": "#doc-operating-agreement" },
+            { "label": "Registro de Parámetros §3A.2", "href": "#doc-dao-parameters-registry" }
+          ]
         }
-      ]
+      ],
+      "activationRoadmap": {
+        "activeLabel": "En curso",
+        "phases": [
+          {
+            "code": "FASE 1",
+            "title": "Toma de posesión del Consejo Permanente",
+            "active": true,
+            "footer": "Condición de Activación 7 · Sin autoridad hasta la Fecha de Activación",
+            "items": [
+              {
+                "text": "Ventana de 48 horas para impugnaciones de cumplimiento tras publicarse el resultado oficial",
+                "sourceLabel": "Política Electoral §7.4",
+                "sourceHref": "#doc-elections-and-role-governance-policy"
+              },
+              {
+                "text": "Aceptación escrita del cargo y verificación KYC de cada miembro electo",
+                "sourceLabel": "Operating Agreement §1.24 y §7.1",
+                "sourceHref": "#doc-operating-agreement"
+              },
+              {
+                "text": "Declaración de Conflictos de Interés revisada por el RAC y publicada en el registro oficial",
+                "sourceLabel": "Política de Conflictos §4.1",
+                "sourceHref": "#doc-conflict-of-interest-policy"
+              },
+              {
+                "text": "El TRAC (miembros no recusados) verifica los requisitos y publica oficialmente la toma de posesión (seating)",
+                "sourceLabel": "Operating Agreement Anexo 5 · Cond. 7",
+                "sourceHref": "#doc-operating-agreement"
+              }
+            ]
+          },
+          {
+            "code": "FASE 2",
+            "title": "Declaración y Votación de Activación (GP-ACTIVATE-1)",
+            "active": false,
+            "footer": "Voto constitucional (5–7 días) · ≥ 66% SÍ · ≥ 10% quórum · ≥ 3,5% SÍ mínimo",
+            "items": [
+              {
+                "text": "Una vez cumplidas las 10 condiciones del Anexo 5, el TRAC publica la Declaración de Activación e inicia la votación en un plazo máximo de 14 días",
+                "sourceLabel": "Operating Agreement §8.5 y Anexo 5",
+                "sourceHref": "#doc-operating-agreement"
+              },
+              {
+                "text": "Única votación vinculante previa a la activación: la comunidad confirma las condiciones del Anexo 5 mediante GP-ACTIVATE-1",
+                "sourceLabel": "Registro de Parámetros §3A.2",
+                "sourceHref": "#doc-dao-parameters-registry"
+              }
+            ]
+          },
+          {
+            "code": "FASE 3",
+            "title": "Activación y arranque de la DAO",
+            "active": false,
+            "footer": "Gobernanza algorítmica vinculante · Consejo Permanente en funciones",
+            "items": [
+              {
+                "text": "Al aprobarse GP-ACTIVATE-1 se fija la Fecha de Activación: Radix DAO LLC pasa a ser Algorítmicamente Gobernada y las votaciones pasan a ser jurídicamente vinculantes",
+                "sourceLabel": "Operating Agreement §8.3 y §8.8",
+                "sourceHref": "#doc-operating-agreement"
+              },
+              {
+                "text": "El mandato del TRAC expira automáticamente y los 7 miembros del Consejo Permanente asumen su función constitucional",
+                "sourceLabel": "Operating Agreement §6.10 y §7.1",
+                "sourceHref": "#doc-operating-agreement"
+              }
+            ]
+          }
+        ]
+      }
     },
     "participate": {
       "badge": "Participación Abierta",

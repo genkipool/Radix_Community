@@ -57,7 +57,7 @@ export default async function RadixDaoPage({ params }: RadixDaoPageProps) {
       <DictionaryEnricher partial={t} />
       <DaoHero hero={dao.hero} sequenceSteps={dao.sequence.steps} locale={locale} />
       <DaoOverviewSection overview={dao.overview} />
-      <DaoFoundingSequence sequence={dao.sequence} />
+      <DaoFoundingSequence sequence={dao.sequence} locale={locale} />
       <DaoParticipateSection participate={dao.participate} />
       <DaoDocumentsSection documents={dao.documents} />
       <DaoPeopleSection people={dao.people} locale={locale} />

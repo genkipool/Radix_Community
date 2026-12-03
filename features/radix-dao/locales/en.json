@@ -122,30 +122,117 @@
           "title": "Constitutional Ratification",
           "status": "completed",
           "date": "Passed 2 October 2026 · On-chain at vote.radixdao.org",
-          "desc": "Community ratified the Charter, 20-document Policy Library, and official Signing Certificate (Activation Condition 6). All 21 signed PDFs are published with SHA-256 hashes."
+          "desc": "Community ratified the Charter, 20-document Policy Library, and official Signing Certificate (Activation Condition 6). All 21 signed PDFs are published with SHA-256 hashes.",
+          "sources": [
+            { "label": "Charter v1.0.0", "href": "#doc-charter" },
+            { "label": "Operating Agreement Schedule 5 · Cond. 6", "href": "#doc-operating-agreement" }
+          ]
         },
         {
           "code": "FORMATION",
           "title": "Legal Formation of Radix DAO LLC",
           "status": "completed",
           "date": "Completed · 9 October 2026",
-          "desc": "Transition RAC filed the Certificate of Formation and Operating Agreement in the Marshall Islands (MIDAO #10280-26; Foreign Investment Business License RMI-2026-65 granted 8 Oct 2026). Member-managed until activation."
+          "desc": "Transition RAC filed the Certificate of Formation and Operating Agreement in the Marshall Islands (MIDAO #10280-26; Foreign Investment Business License RMI-2026-65 granted 8 Oct 2026). Member-managed until activation.",
+          "sources": [
+            { "label": "Certificate of Formation", "href": "#doc-certificate-of-formation" },
+            { "label": "Operating Agreement", "href": "#doc-operating-agreement" },
+            { "label": "License RMI-2026-65", "href": "#doc-foreign-investment-business-license" }
+          ]
         },
         {
           "code": "GP-ELECT-1",
           "title": "Permanent RAC Election",
           "status": "completed",
           "date": "Completed · 3 Dec 2026 · 7 seats filled + 3 reserve (~1.75B XRD)",
-          "desc": "Majority Judgment Election #1 closed on 3 December 2026 with quorum met and all 7 seats filled (Alfred_Dulaire, Tadas_GetRadix, linuxxx, Kadafi_Enduro, dazligth, Peterjan, and Leonets) plus 3 candidates on the 90-day reserve list (Markus, Genkipool, and Robellino1), exceeding the 5-seat activation minimum. Pending the 48-hour compliance challenge window, KYC, and written acceptance."
+          "desc": "Majority Judgment Election #1 closed on 3 December 2026 with quorum met and all 7 seats filled (Alfred_Dulaire, Tadas_GetRadix, linuxxx, Kadafi_Enduro, dazligth, Peterjan, and Leonets) plus 3 candidates on the 90-day reserve list (Markus, Genkipool, and Robellino1), exceeding the 5-seat activation minimum. Pending the 48-hour compliance challenge window, KYC, and written acceptance.",
+          "sources": [
+            { "label": "Election #1 Results", "href": "/governance/radix-dao/election/1?tab=results" },
+            { "label": "TC#4 Results", "href": "/governance/radix-dao/temperature-check/4?tab=results" },
+            { "label": "Elections Policy §7A", "href": "#doc-elections-and-role-governance-policy" }
+          ]
         },
         {
           "code": "GP-ACTIVATE-1",
           "title": "Activation Vote",
           "status": "next",
-          "date": "Constitutional vote · ≥ 66% YES / ≥ 10% quorum",
-          "desc": "Sole binding pre-activation vote confirming all Operating Agreement Schedule 5 conditions are met. Sets the Activation Date: the Company becomes Algorithmically Governed and community votes become legally binding."
+          "date": "Constitutional vote (5–7 days) · ≥ 66% YES / ≥ 10% quorum",
+          "desc": "Sole binding pre-activation vote confirming all Operating Agreement Schedule 5 conditions are met. Sets the Activation Date: the Company becomes Algorithmically Governed and community votes become legally binding.",
+          "sources": [
+            { "label": "Operating Agreement §8.5–§8.8", "href": "#doc-operating-agreement" },
+            { "label": "DAO Parameters §3A.2", "href": "#doc-dao-parameters-registry" }
+          ]
         }
-      ]
+      ],
+      "activationRoadmap": {
+        "activeLabel": "In progress",
+        "phases": [
+          {
+            "code": "PHASE 1",
+            "title": "Permanent RAC Seating",
+            "active": true,
+            "footer": "Activation Condition 7 · No authority prior to the Activation Date",
+            "items": [
+              {
+                "text": "48-hour Compliance Challenge Window following publication of the official election result",
+                "sourceLabel": "Elections Policy §7.4",
+                "sourceHref": "#doc-elections-and-role-governance-policy"
+              },
+              {
+                "text": "Written acceptance of appointment and KYC verification by each elected member",
+                "sourceLabel": "Operating Agreement §1.24 & §7.1",
+                "sourceHref": "#doc-operating-agreement"
+              },
+              {
+                "text": "Conflicts Disclosure Statement reviewed by the RAC and published in public records",
+                "sourceLabel": "Conflict Policy §4.1",
+                "sourceHref": "#doc-conflict-of-interest-policy"
+              },
+              {
+                "text": "Non-recused TRAC members verify conditions precedent and publish the formal seating record",
+                "sourceLabel": "Operating Agreement Schedule 5 · Cond. 7",
+                "sourceHref": "#doc-operating-agreement"
+              }
+            ]
+          },
+          {
+            "code": "PHASE 2",
+            "title": "Activation Statement & Vote (GP-ACTIVATE-1)",
+            "active": false,
+            "footer": "Constitutional vote (5–7 days) · ≥ 66% YES · ≥ 10% quorum · ≥ 3.5% min YES",
+            "items": [
+              {
+                "text": "Once all 10 Schedule 5 conditions are met, the TRAC publishes the Activation Statement and initiates the vote within 14 days",
+                "sourceLabel": "Operating Agreement §8.5 & Schedule 5",
+                "sourceHref": "#doc-operating-agreement"
+              },
+              {
+                "text": "Sole binding pre-activation vote: token holders confirm all Schedule 5 conditions via GP-ACTIVATE-1",
+                "sourceLabel": "DAO Parameters §3A.2",
+                "sourceHref": "#doc-dao-parameters-registry"
+              }
+            ]
+          },
+          {
+            "code": "PHASE 3",
+            "title": "Activation & Launch",
+            "active": false,
+            "footer": "Binding algorithmic governance · Permanent RAC takes office",
+            "items": [
+              {
+                "text": "Passing GP-ACTIVATE-1 sets the Activation Date: Radix DAO LLC becomes Algorithmically Governed and community votes become legally binding",
+                "sourceLabel": "Operating Agreement §8.3 & §8.8",
+                "sourceHref": "#doc-operating-agreement"
+              },
+              {
+                "text": "The TRAC mandate expires automatically and the 7 seated Permanent RAC members assume their constitutional role",
+                "sourceLabel": "Operating Agreement §6.10 & §7.1",
+                "sourceHref": "#doc-operating-agreement"
+              }
+            ]
+          }
+        ]
+      }
     },
     "participate": {
       "badge": "Open Participation",
