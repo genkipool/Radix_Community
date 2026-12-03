@@ -6,7 +6,7 @@ import { ArrowRight, Users, CalendarClock } from 'lucide-react';
 import { systemByKey } from '../config/systems';
 import { useGovernanceTally } from '../hooks/useGovernanceTally';
 import { itemChoices, summarizeTally, uniqueVoters, votingPhase, type VotingPhase } from '../lib/governanceVotes';
-import { gradeLabel } from '../lib/majorityJudgment';
+import { gradeLabel, resolveCandidateRankMap } from '../lib/majorityJudgment';
 import { governanceItemPath } from '../lib/paths';
 import type { GovernanceEntry } from '../types';
 import { fill, formatDate, formatPct, formatRelative, TONE } from './VoteParts';
@@ -26,8 +26,13 @@ export function GovernanceCard({ entry, g, now, language }: { entry: GovernanceE
     const tallyQuery = useGovernanceTally({ component: system?.component ?? '', kind, itemId: id }, system?.network ?? 'mainnet', !!system);
     const tally = tallyQuery.data ? summarizeTally(itemChoices(kind, item, stanceResolver(g)), tallyQuery.data, item) : null;
     const electionData = tallyQuery.data?.electionData ?? null;
-    const electionLeader = kind === 'election' && electionData?.candidateResults?.length
-        ? [...electionData.candidateResults].sort((a, b) => a.rank - b.rank)[0]
+    const electionRankById = kind === 'election' && electionData?.candidateResults?.length
+        ? resolveCandidateRankMap(electionData.candidateResults)
+        : null;
+    const electionLeader = kind === 'election' && electionData?.candidateResults?.length && electionRankById
+        ? [...electionData.candidateResults].sort(
+            (a, b) => (electionRankById.get(a.candidateId) ?? 999) - (electionRankById.get(b.candidateId) ?? 999) || a.candidateId - b.candidateId,
+        )[0]
         : null;
     const electionLeaderName = electionLeader
         ? (item.options.find(o => o.id === electionLeader.candidateId)?.label ?? `#${electionLeader.candidateId}`)

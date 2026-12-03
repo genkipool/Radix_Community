@@ -261,6 +261,7 @@
       "outcome_elected": "Elected",
       "elected_crown_tip": "Elected · Holds one of the {seats} council seats",
       "outcome_reserve": "Reserve",
+      "reserve_icon_tip": "Reserve · Meets the grade floor and joins the reserve list",
       "outcome_tied": "Tied",
       "outcome_not_elected": "Not elected",
       "ballot_progress": "{graded} of {total} candidates graded",

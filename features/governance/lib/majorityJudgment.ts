@@ -1,5 +1,5 @@
 import type { GovernanceElectionSpec } from './governanceVotes';
-import type { MajorityJudgmentElectionData, VoterRow } from '../types';
+import type { MajorityJudgmentCandidateResult, MajorityJudgmentElectionData, VoterRow } from '../types';
 
 /**
  * Shared Majority Judgment constants, helpers, and tally evaluation.
@@ -84,6 +84,7 @@ export function computeElectionGradeMatrix(
     const resultByCandidate = new Map(
         (electionData?.candidateResults ?? []).map(r => [r.candidateId, r]),
     );
+    const rankByCandidate = resolveCandidateRankMap(electionData?.candidateResults);
 
     return election.candidates.map(candidate => {
         const key = String(candidate.id);
@@ -112,7 +113,7 @@ export function computeElectionGradeMatrix(
         return {
             candidateId: candidate.id,
             displayName: candidate.displayName,
-            rank: res?.rank ?? null,
+            rank: rankByCandidate.get(candidate.id) ?? null,
             votesByGrade,
             powerByGrade,
         };
@@ -124,12 +125,99 @@ export function isCandidateElected(
     indexInRanking: number,
     seatCount: number,
 ): boolean {
-    return res.outcome === 'ELECTED' || (seatCount > 0 && indexInRanking < seatCount && res.electable);
+    return res.outcome === 'ELECTED' || res.outcome === 'SEATED' || (seatCount > 0 && indexInRanking < seatCount && res.electable);
+}
+
+/** True when a candidate qualifies for the reserve list (not seated/tied, meets grade floor). */
+export function isCandidateReserve(
+    res: { outcome: string; electable: boolean },
+    indexInRanking: number,
+    seatCount: number,
+): boolean {
+    if (isCandidateElected(res, indexInRanking, seatCount) || res.outcome === 'TIED') return false;
+    return res.outcome === 'RESERVE' || (res.electable && seatCount > 0 && indexInRanking >= seatCount);
 }
 
 const MJ_BAND_ORDER: Record<'A' | 'B' | 'C', number> = { A: 2, B: 1, C: 0 };
 const MJ_DEFAULT_QUANTILE = 0.6;
 const MJ_EPS = 1e-12;
+
+function bandFromGauge(p: number, q: number): 'A' | 'B' | 'C' {
+    return p > q + MJ_EPS ? 'A' : q > p + MJ_EPS ? 'C' : 'B';
+}
+
+/** Resolves a collector candidate's Majority Gauge band, deriving it from `p` and `q` when `band` is null. */
+export function resolveCandidateBand(res: Pick<MajorityJudgmentCandidateResult, 'band' | 'p' | 'q'>): 'A' | 'B' | 'C' {
+    if (res.band === 'A' || res.band === 'B' || res.band === 'C') return res.band;
+    return bandFromGauge(Number(res.p) || 0, Number(res.q) || 0);
+}
+
+/**
+ * Returns a full ranking map (`candidateId -> 1-based rank`) for all collector candidates.
+ * Preserves official collector ranks when present and fills any unranked candidates
+ * (such as `NOT_ELECTABLE` entries with `rank: null`) using Majority Judgment ordering.
+ */
+export function resolveCandidateRankMap(
+    candidateResults: ReadonlyArray<MajorityJudgmentCandidateResult> | null | undefined,
+): Map<number, number> {
+    const out = new Map<number, number>();
+    if (!candidateResults || candidateResults.length === 0) return out;
+
+    const ranked: MajorityJudgmentCandidateResult[] = [];
+    const unranked: Array<{
+        res: MajorityJudgmentCandidateResult;
+        qualifyingGrade: number;
+        band: 'A' | 'B' | 'C';
+        p: number;
+        q: number;
+    }> = [];
+
+    let maxOfficialRank = 0;
+    for (const r of candidateResults) {
+        if (typeof r.rank === 'number' && Number.isFinite(r.rank) && r.rank > 0) {
+            out.set(r.candidateId, r.rank);
+            ranked.push(r);
+            if (r.rank > maxOfficialRank) maxOfficialRank = r.rank;
+        } else {
+            unranked.push({
+                res: r,
+                qualifyingGrade: r.qualifyingGrade,
+                band: resolveCandidateBand(r),
+                p: Number(r.p) || 0,
+                q: Number(r.q) || 0,
+            });
+        }
+    }
+
+    if (unranked.length === 0) return out;
+
+    unranked.sort((a, b) => {
+        if (a.res.electable !== b.res.electable) return a.res.electable ? -1 : 1;
+        const cmp = compareMjGauge(a, b);
+        return cmp !== 0 ? cmp : a.res.candidateId - b.res.candidateId;
+    });
+
+    let cursor = ranked.length > 0 ? Math.max(ranked.length, maxOfficialRank) + 1 : 1;
+    let i = 0;
+    while (i < unranked.length) {
+        const head = unranked[i];
+        let j = i + 1;
+        while (
+            j < unranked.length &&
+            unranked[j].res.electable === head.res.electable &&
+            compareMjGauge(head, unranked[j]) === 0
+        ) {
+            j += 1;
+        }
+        for (let k = i; k < j; k += 1) {
+            out.set(unranked[k].res.candidateId, cursor);
+        }
+        cursor += j - i;
+        i = j;
+    }
+
+    return out;
+}
 
 /** Parses a rational quantile like "3/5" or decimal like "0.6" into a 0..1 number. */
 export function parseQuantile(raw?: string | null): number {
@@ -223,7 +311,9 @@ function qualifyingGradeFromHist(hist: number[], total: number, quantile: number
 
 type RawMjCandidate = Omit<ElectionMethodCandidate, 'rank' | 'tied' | 'outcome'>;
 
-function compareMjGauge(a: RawMjCandidate, b: RawMjCandidate): number {
+type GaugeComparable = Pick<RawMjCandidate, 'qualifyingGrade' | 'band' | 'p' | 'q'>;
+
+function compareMjGauge(a: GaugeComparable, b: GaugeComparable): number {
     if (b.qualifyingGrade !== a.qualifyingGrade) return b.qualifyingGrade - a.qualifyingGrade;
     if (MJ_BAND_ORDER[b.band] !== MJ_BAND_ORDER[a.band]) return MJ_BAND_ORDER[b.band] - MJ_BAND_ORDER[a.band];
     if (a.band === 'A') {
@@ -294,7 +384,7 @@ export function evaluateMajorityJudgment(
         }
         const p = above / total;
         const q = below / total;
-        const band: 'A' | 'B' | 'C' = p > q + MJ_EPS ? 'A' : q > p + MJ_EPS ? 'C' : 'B';
+        const band = bandFromGauge(p, q);
 
         let headcountOk = true;
         if (headcountPool) {

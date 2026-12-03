@@ -261,6 +261,7 @@
       "outcome_elected": "Elegido",
       "elected_crown_tip": "Elegido · Ocupa uno de los {seats} escaños del consejo",
       "outcome_reserve": "Reserva",
+      "reserve_icon_tip": "Reserva · Supera la nota mínima y entra en la lista de reserva",
       "outcome_tied": "Empate",
       "outcome_not_elected": "No elegido",
       "ballot_progress": "{graded} de {total} candidatos calificados",

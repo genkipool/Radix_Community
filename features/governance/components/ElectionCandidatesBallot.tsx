@@ -4,7 +4,7 @@ import React from 'react';
 import { ExternalLink, Users } from 'lucide-react';
 import type { MajorityJudgmentCandidateResult, MajorityJudgmentElectionData, VoterRow } from '../types';
 import type { GovernanceCandidate, GovernanceElectionSpec } from '../lib/governanceVotes';
-import { MJ_GRADE_ORDER, bandHint, gradeLabel } from '../lib/majorityJudgment';
+import { MJ_GRADE_ORDER, bandHint, gradeLabel, resolveCandidateBand, resolveCandidateRankMap } from '../lib/majorityJudgment';
 import { isCountedVoter } from '../lib/comparisonUtils';
 import { fill, formatXrd } from '../lib/format';
 import { useTranslatedList } from './BrowserTranslation';
@@ -20,6 +20,7 @@ function formatVoteCount(count: number, mj: MjDict | undefined, language: string
 
 function CandidateMetricsBlock({
     result,
+    resolvedRank,
     voters,
     totalVotingPower,
     minGrade,
@@ -28,6 +29,7 @@ function CandidateMetricsBlock({
     language,
 }: {
     result: MajorityJudgmentCandidateResult;
+    resolvedRank: number | null;
     voters?: VoterRow[] | null;
     totalVotingPower: number;
     minGrade: number;
@@ -35,6 +37,9 @@ function CandidateMetricsBlock({
     mj: MjDict | undefined;
     language: string;
 }) {
+    const band = resolveCandidateBand(result);
+    const rankStr = resolvedRank !== null ? String(resolvedRank) : '—';
+    const groupStr = result.tieGroupId !== null ? String(result.tieGroupId) : '—';
     let aboveVotes: number | null = null;
     let belowVotes: number | null = null;
     let gradeVoteCounts: [number, number, number, number, number] | null = null;
@@ -84,10 +89,10 @@ function CandidateMetricsBlock({
                     </dt>
                     <dd
                         className="mt-0.5 font-mono text-[11px] font-medium text-[var(--color-text-main)] tabular-nums break-all cursor-help"
-                        title={bandHint(mj, result.band)}
+                        title={bandHint(mj, band)}
                     >
                         {fill(mj?.gauge_value ?? '', {
-                            band: result.band,
+                            band,
                             p: Number(result.p).toFixed(4),
                             q: Number(result.q).toFixed(4),
                         })}
@@ -99,8 +104,8 @@ function CandidateMetricsBlock({
                     </dt>
                     <dd className="mt-0.5 font-semibold text-[var(--color-text-main)]">
                         {fill(mj?.standing_value ?? '', {
-                            rank: String(result.rank),
-                            group: String(result.tieGroupId),
+                            rank: rankStr,
+                            group: groupStr,
                         })}
                     </dd>
                 </div>
@@ -122,7 +127,7 @@ function CandidateMetricsBlock({
                             })}
                         {' · '}
                         <strong className="font-bold text-[var(--color-text-main)]">
-                            {fill(mj?.ranking_badge ?? '', { rank: String(result.rank) })}
+                            {fill(mj?.ranking_badge ?? '', { rank: rankStr })}
                         </strong>
                     </dd>
                 </div>
@@ -186,8 +191,9 @@ export function ElectionCandidatesBallot({
 }) {
     const mj = g.mj;
     const resultById = new Map((electionData?.candidateResults ?? []).map(r => [r.candidateId, r]));
+    const rankById = resolveCandidateRankMap(electionData?.candidateResults);
     const ordered: GovernanceCandidate[] = sortByRank
-        ? [...election.candidates].sort((a, b) => (resultById.get(a.id)?.rank ?? 999) - (resultById.get(b.id)?.rank ?? 999))
+        ? [...election.candidates].sort((a, b) => (rankById.get(a.id) ?? 999) - (rankById.get(b.id) ?? 999) || a.id - b.id)
         : election.candidates;
     const descriptions = useTranslatedList(ordered.map(c => c.description ?? ''));
     const totalPower = Number(electionData?.totalVotingPower) || 0;
@@ -302,6 +308,7 @@ export function ElectionCandidatesBallot({
                             {res && (
                                 <CandidateMetricsBlock
                                     result={res}
+                                    resolvedRank={rankById.get(candidate.id) ?? res.rank}
                                     voters={voters}
                                     totalVotingPower={totalPower}
                                     minGrade={minGrade}

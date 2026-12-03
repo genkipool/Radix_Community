@@ -51,6 +51,8 @@ function GradeMatrixCard({
             if (Math.abs(diff) > 1e-12) return diff;
         }
         if (a.rank !== null && b.rank !== null && a.rank !== b.rank) return a.rank - b.rank;
+        if (a.rank !== null) return -1;
+        if (b.rank !== null) return 1;
         return a.id - b.id;
     });
 
