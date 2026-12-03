@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatShare, formatXrd } from '@/features/governance/lib/format';
+import { formatDate, formatShare, formatXrd } from '@/features/governance/lib/format';
 
 describe('formatXrd', () => {
     it('always shows two decimals', () => {
@@ -26,5 +26,15 @@ describe('formatShare', () => {
     it('never shows a real but tiny share as 0 %', () => {
         expect(formatShare(0.000001, 'en')).toBe('< 0.1%');
         expect(formatShare(0, 'en')).toBe('0%');
+    });
+});
+
+describe('formatDate', () => {
+    it('formats timestamps in the requested local timezone rather than UTC', () => {
+        const winterMidnightUtcSec = Date.UTC(2026, 11, 3, 21, 13, 0) / 1000;
+        const utc = formatDate(winterMidnightUtcSec, 'es', 'UTC');
+        const madrid = formatDate(winterMidnightUtcSec, 'es', 'Europe/Madrid');
+        expect(utc).toContain('21:13');
+        expect(madrid).toContain('22:13');
     });
 });
