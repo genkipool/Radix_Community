@@ -10,6 +10,7 @@ import type { GovernanceEntry } from '../types';
 import { resolveLiveVoterCounts, votingPhase, type GovernanceElectionSpec } from '../lib/governanceVotes';
 import { governanceItemPath } from '../lib/paths';
 import { useNow } from '../hooks/useNow';
+import { useLocalTimeZone } from '../hooks/useLocalTimeZone';
 import { fill, formatDate, LinkList, type Gv } from './VoteParts';
 import { formatDuration, formatPct, formatXrd } from '../lib/format';
 import { CollapsibleCard } from './CollapsibleCard';
@@ -66,6 +67,7 @@ function DetailsCard({ entry, system, g, language, liveVoters }: {
     const { item, kind, id } = entry;
     const gv: Gv = g.vote ?? {};
     const { copied, copy } = useCopy();
+    const timeZone = useLocalTimeZone();
     const link = (k: 'proposal' | 'temperature_check', target: string) => `/${language}${governanceItemPath(system.key, k, target)}`;
     const { voters: votes, revotes } = resolveLiveVoterCounts(item, liveVoters);
     // What each row means, shown on hover.
@@ -92,8 +94,8 @@ function DetailsCard({ entry, system, g, language, liveVoters }: {
             )}
             {kind === 'proposal' && item.maxSelections > 1 && <Row icon={ListChecks} label={g.detail_max_options ?? ''} hint={hints.max_options}>{item.maxSelections}</Row>}
             {item.start && item.deadline && <Row icon={Hourglass} label={g.detail_duration ?? ''} hint={hints.duration}>{formatDuration(item.deadline - item.start, language)}</Row>}
-            {item.start && <Row icon={CalendarClock} label={gv.starts ?? ''} hint={hints.starts}><span suppressHydrationWarning>{formatDate(item.start, language)}</span></Row>}
-            {item.deadline && <Row icon={CalendarClock} label={gv.ends ?? ''} hint={hints.ends}><span suppressHydrationWarning>{formatDate(item.deadline, language)}</span></Row>}
+            {item.start && <Row icon={CalendarClock} label={gv.starts ?? ''} hint={hints.starts}><span suppressHydrationWarning>{formatDate(item.start, language, timeZone)}</span></Row>}
+            {item.deadline && <Row icon={CalendarClock} label={gv.ends ?? ''} hint={hints.ends}><span suppressHydrationWarning>{formatDate(item.deadline, language, timeZone)}</span></Row>}
             {votes !== null && (
                 <Row icon={Users} label={g.detail_voters ?? ''} hint={hints.voters}>
                     {revotes

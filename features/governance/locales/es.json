@@ -358,7 +358,7 @@
     "collapse_all": "Contraer todo",
     "expand_all": "Expandir todo",
     "sidebar_app": "Radix · Gobernanza",
-    "kpi_until_close": "hasta el cierre",
+    "kpi_until_close": "Cierra {date}",
     "kpi_until_open": "para que abra",
     "kpi_closed_on": "Cerró el {date}",
     "voters_title": "Votantes",

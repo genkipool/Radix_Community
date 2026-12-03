@@ -5,6 +5,7 @@ import { Activity, Crown, Target, ThumbsUp, Users, Hourglass, Info } from 'lucid
 import type { GovernanceSystem } from '../config/systems';
 import type { GovernanceEntry } from '../types';
 import { useGovernanceTally } from '../hooks/useGovernanceTally';
+import { useLocalTimeZone } from '../hooks/useLocalTimeZone';
 import { itemChoices, resolveLiveVoterCounts, summarizeTally, votingPhase, votingProgress } from '../lib/governanceVotes';
 import { computeElectionGradeMatrix } from '../lib/majorityJudgment';
 import { OutcomeBanner, TurnoutMeter, VotingWindow, fill, formatDate, formatPct, formatXrd, type Gv } from './VoteParts';
@@ -63,6 +64,7 @@ export function ResultsDashboard({ entry, system, g, language, now, onRegisterEx
     const tallyQuery = useGovernanceTally({ component: system.component, kind, itemId: id, voters: true }, system.network);
     const tally = tallyQuery.data ? summarizeTally(choices, tallyQuery.data, item) : null;
     const phase = votingPhase(item, now);
+    const timeZone = useLocalTimeZone();
     const { voters, revotes } = resolveLiveVoterCounts(item, tallyQuery.data?.voters);
 
     useRegisterTabExport(onRegisterExport, () => ({
@@ -111,10 +113,10 @@ export function ResultsDashboard({ entry, system, g, language, now, onRegisterEx
     }));
 
     const time = phase === 'open' && item.deadline
-        ? { value: formatDuration(item.deadline - now, language), hint: g.kpi_until_close ?? '' }
+        ? { value: formatDuration(item.deadline - now, language), hint: fill(g.kpi_until_close ?? '', { date: formatDate(item.deadline, language, timeZone) }) }
         : phase === 'upcoming' && item.start
             ? { value: formatDuration(item.start - now, language), hint: g.kpi_until_open ?? '' }
-            : { value: g.kpi_ended ?? '', hint: item.deadline ? fill(g.kpi_closed_on ?? '', { date: formatDate(item.deadline, language, undefined, 'date') }) : undefined };
+            : { value: g.kpi_ended ?? '', hint: item.deadline ? fill(g.kpi_closed_on ?? '', { date: formatDate(item.deadline, language, timeZone, 'date') }) : undefined };
 
     return (
         <div className="space-y-6">
@@ -205,7 +207,7 @@ export function ResultsDashboard({ entry, system, g, language, now, onRegisterEx
                         )}
                         <div className="rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-card-bg)] p-5 space-y-5 xl:sticky xl:top-24">
                             {tally && <TurnoutMeter tally={tally} item={item} gv={gv} locale={language} />}
-                            <VotingWindow item={item} phase={phase} progress={votingProgress(item, now)} gv={gv} locale={language} now={now} />
+                            <VotingWindow item={item} phase={phase} progress={votingProgress(item, now)} gv={gv} locale={language} timezone={timeZone} now={now} />
                         </div>
                     </div>
                     {tallyQuery.data?.electionData && (
@@ -225,7 +227,7 @@ export function ResultsDashboard({ entry, system, g, language, now, onRegisterEx
                     <ResultsBallot entry={entry} system={system} choices={choices} tally={tally} g={g} language={language} now={now} />
                     <div className="h-full rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-card-bg)] p-5 space-y-5">
                         {tally && <TurnoutMeter tally={tally} item={item} gv={gv} locale={language} />}
-                        <VotingWindow item={item} phase={phase} progress={votingProgress(item, now)} gv={gv} locale={language} now={now} />
+                        <VotingWindow item={item} phase={phase} progress={votingProgress(item, now)} gv={gv} locale={language} timezone={timeZone} now={now} />
                     </div>
                 </div>
             )}
