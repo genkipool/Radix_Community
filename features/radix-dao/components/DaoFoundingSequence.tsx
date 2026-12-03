@@ -1,4 +1,5 @@
-import { CheckCircle2, FileText } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowUpRight, CheckCircle2, FileText } from 'lucide-react';
 import { SectionHeader } from '@/components/layout/SectionHeader';
 import { FadeIn } from '@/components/ui/FadeIn';
 import { DAO_EXTERNAL_LINKS } from '../data/radixDaoData';
@@ -8,17 +9,16 @@ import { DaoStatusBadge } from './DaoStatusBadge';
 
 interface DaoFoundingSequenceProps {
   sequence: DaoCopy['sequence'];
+  locale: string;
 }
 
 /**
  * 2-column Founding Sequence:
- *  - Left column: completed milestones
- *  - Right column: next & upcoming milestones
+ *  - Left column: 3 completed milestones
+ *  - Right column: 3 standalone activation phases (Phases 1–3)
  */
-export function DaoFoundingSequence({ sequence }: DaoFoundingSequenceProps) {
+export function DaoFoundingSequence({ sequence, locale }: DaoFoundingSequenceProps) {
   const completedSteps = sequence.steps.filter((s) => s.status === 'completed');
-  const upcomingSteps = sequence.steps.filter((s) => s.status !== 'completed');
-  const hasUpcoming = upcomingSteps.some((s) => s.status === 'upcoming');
 
   return (
     <DaoSection id="sequence">
@@ -43,7 +43,7 @@ export function DaoFoundingSequence({ sequence }: DaoFoundingSequenceProps) {
         </FadeIn>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-stretch">
-          {/* Left: Completed Milestones — matched row height */}
+          {/* Left: Completed Milestones */}
           <div className="flex flex-col">
             <FadeIn className="mb-8">
               <h3 className="text-2xl font-bold text-[var(--color-text-main)]">
@@ -56,7 +56,7 @@ export function DaoFoundingSequence({ sequence }: DaoFoundingSequenceProps) {
                 <FadeIn
                   key={step.code}
                   delay={i * 0.08}
-                  className="h-full p-6 rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-surface)]/50 flex flex-col justify-between"
+                  className="flex-1 p-6 rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-surface)]/50 flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-center gap-3 mb-3 flex-wrap">
@@ -74,6 +74,31 @@ export function DaoFoundingSequence({ sequence }: DaoFoundingSequenceProps) {
                     <p className="text-sm text-[var(--color-text-muted)] leading-relaxed">
                       {step.desc}
                     </p>
+                    {step.sources.length > 0 && (
+                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                        {step.sources.map((src) =>
+                          src.href.startsWith('/') ? (
+                            <Link
+                              key={src.href}
+                              href={`/${locale}${src.href}`}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--color-secondary)] hover:underline whitespace-nowrap"
+                            >
+                              <span>{src.label}</span>
+                              <ArrowUpRight className="size-3 shrink-0" aria-hidden="true" />
+                            </Link>
+                          ) : (
+                            <a
+                              key={`${src.href}-${src.label}`}
+                              href={src.href}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--color-secondary)] hover:underline whitespace-nowrap"
+                            >
+                              <FileText className="size-3 shrink-0" aria-hidden="true" />
+                              <span>{src.label}</span>
+                            </a>
+                          )
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wide pt-4 mt-4 border-t border-[var(--color-card-border)]">
@@ -84,55 +109,67 @@ export function DaoFoundingSequence({ sequence }: DaoFoundingSequenceProps) {
             </div>
           </div>
 
-          {/* Right: Upcoming Milestones — matched row height */}
+          {/* Right: Activation Phases 1–3 */}
           <div className="flex flex-col">
             <FadeIn className="mb-8">
               <h3 className="text-2xl font-bold text-[var(--color-text-main)]">
-                {hasUpcoming
-                  ? `${sequence.statusLabels.next} & ${sequence.statusLabels.upcoming}`
-                  : sequence.statusLabels.next}
+                {sequence.statusLabels.next} &amp; {sequence.statusLabels.upcoming}
               </h3>
             </FadeIn>
 
             <div className="flex-1 flex flex-col gap-5">
-              {upcomingSteps.map((step, i) => {
-                const isNext = step.status === 'next';
-                return (
-                  <FadeIn
-                    key={step.code}
-                    delay={i * 0.08}
-                    className={`h-full p-6 rounded-2xl border flex flex-col justify-between transition-colors ${
-                      isNext
-                        ? 'bg-gradient-to-br from-[var(--color-primary)]/10 to-transparent border-[var(--color-secondary)]/40'
-                        : 'bg-[var(--color-card-bg)] border-[var(--color-card-border)]'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center gap-3 mb-3 flex-wrap">
-                        <span className="flex items-center justify-center px-2.5 h-7 rounded-lg bg-gradient-to-br from-[var(--color-secondary)] to-[var(--color-primary)] text-white text-xs font-black shrink-0">
-                          {step.code}
-                        </span>
-                        <h4 className="text-base font-bold text-[var(--color-text-main)]">
-                          {step.title}
-                        </h4>
-                        <DaoStatusBadge
-                          variant={isNext ? 'primary' : 'neutral'}
-                          className="ml-auto px-3 py-1"
-                        >
-                          {isNext ? sequence.statusLabels.next : sequence.statusLabels.upcoming}
-                        </DaoStatusBadge>
-                      </div>
-                      <p className="text-sm text-[var(--color-text-muted)] leading-relaxed">
-                        {step.desc}
-                      </p>
+              {sequence.activationRoadmap.phases.map((phase, i) => (
+                <FadeIn
+                  key={phase.code}
+                  delay={i * 0.08}
+                  className={`flex-1 p-6 rounded-2xl border flex flex-col justify-between transition-colors ${
+                    phase.active
+                      ? 'bg-gradient-to-br from-[var(--color-primary)]/10 to-transparent border-[var(--color-secondary)]/40'
+                      : 'bg-[var(--color-card-bg)] border-[var(--color-card-border)]'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center gap-3 mb-3 flex-wrap">
+                      <h4 className="text-base font-bold text-[var(--color-text-main)]">
+                        {phase.title}
+                      </h4>
+                      <DaoStatusBadge
+                        variant={phase.active ? 'primary' : 'neutral'}
+                        className="ml-auto px-3 py-1"
+                      >
+                        {phase.active ? sequence.activationRoadmap.activeLabel : sequence.statusLabels.upcoming}
+                      </DaoStatusBadge>
                     </div>
 
-                    <div className="text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wide pt-4 mt-4 border-t border-[var(--color-card-border)]">
-                      {step.date}
-                    </div>
-                  </FadeIn>
-                );
-              })}
+                    <ol className="space-y-2">
+                      {phase.items.map((item, itemIdx) => (
+                        <li
+                          key={item.text}
+                          className="flex items-baseline gap-2 text-xs sm:text-sm text-[var(--color-text-muted)] leading-relaxed"
+                        >
+                          <span className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] shrink-0">
+                            {itemIdx + 1}.
+                          </span>
+                          <span>
+                            {item.text}
+                            <a
+                              href={item.sourceHref}
+                              className="inline-flex items-center gap-1 ml-1.5 text-[11px] font-semibold text-[var(--color-secondary)] hover:underline whitespace-nowrap"
+                            >
+                              <FileText className="size-3 shrink-0" aria-hidden="true" />
+                              <span>{item.sourceLabel}</span>
+                            </a>
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+
+                  <div className="text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wide pt-4 mt-4 border-t border-[var(--color-card-border)]">
+                    {phase.footer}
+                  </div>
+                </FadeIn>
+              ))}
             </div>
           </div>
         </div>
