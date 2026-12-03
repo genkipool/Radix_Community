@@ -668,6 +668,10 @@ export default function DashboardClient({
       : rankedPages
         ? [...new Set(rankedPages.pages.flatMap(page => page.accounts.map(a => a.address)))]
         : EMPTY_ACCOUNTS;
+  const isRankingBootstrapping =
+    rankingType !== null &&
+    rankedAddresses.length === 0 &&
+    Boolean(rankedPages?.pages.some((p) => p.partial));
   const visibleRankCount = useInfiniteScrollTx({
     activeView: rankingActive ? 'transactions' : 'staking',
     hasNextPage: rankingType !== null && rankingHasNextPage,
@@ -1026,7 +1030,7 @@ export default function DashboardClient({
             resolvedRnsDomain={resolvedRnsDomainProp}
             rnsLookup={rnsLookup}
             rankingActive={rankingActive}
-            loadingRanking={(rankingType !== null && (isRankingLoading || isFetchingMoreRanking)) || (wantedRanked.length > shownRankedAccounts.length)}
+            loadingRanking={(rankingType !== null && (isRankingLoading || isFetchingMoreRanking || isRankingBootstrapping)) || (wantedRanked.length > shownRankedAccounts.length)}
             rankingFailed={rankingType !== null && isRankingError}
             onRetryRanking={() => void refetchRanking()}
             t={t}

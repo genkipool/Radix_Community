@@ -34,6 +34,8 @@ type DappDefinitionsService = typeof import('@/services/gateway/dappDefinitions'
 
 const XRD_MAINNET = getXrdAddress('mainnet');
 const XRD_STOKENET = getXrdAddress('stokenet');
+const MAINNET_SEED = 'account_rdx1283533slsjtx5r5efdj8c9864vsrg3p3vrw9cr25qyq8f0adlvvuc7';
+const STOKENET_SEED = 'account_tdx_2_129grv2vv4q3w7aqzzwesc5k0xp4lg5dj4p78q80ca79rj5rct8mujk';
 
 function metadataResponse(
   addresses: string[],
@@ -81,7 +83,14 @@ describe('dappDefinitions background scan', () => {
       }
       if (url === 'https://radix.defiplaza.net/api/pairs') {
         return new Response(
-          JSON.stringify([{ baseAddress: 'resource_rdx1dfp_token', componentAddress: 'component_rdx1dfp_pool' }]),
+          JSON.stringify({
+            data: [{
+              address: 'component_rdx1dfp_pool',
+              dexAddress: 'component_rdx1dfp_dex',
+              baseToken: 'resource_rdx1dfp_token',
+              quoteToken: XRD_MAINNET,
+            }],
+          }),
           { status: 200 },
         );
       }
@@ -155,7 +164,7 @@ describe('dappDefinitions background scan', () => {
               fungible_resources: { items: [{ resource_address: XRD_MAINNET, amount: '9000' }] },
             };
           }
-          if (addr === 'account_rdx12y4l35lh2543nfa9pyyzvsh64ssu0dv6fq20gg8suslwmjvkylejgj') {
+          if (addr === MAINNET_SEED) {
             return {
               explicit_metadata: {
                 items: [
@@ -191,8 +200,119 @@ describe('dappDefinitions background scan', () => {
     expect(result.accounts).toEqual([
       { address: 'account_rdx1oci_dapp', name: 'Ociswap', claimed: 3, xrd: 500 },
       { address: 'account_rdx1dfp_dapp', name: 'DefiPlaza', claimed: 1, xrd: 9000 },
-      { address: 'account_rdx12y4l35lh2543nfa9pyyzvsh64ssu0dv6fq20gg8suslwmjvkylejgj', name: '', claimed: 0, xrd: 120000 },
+      { address: MAINNET_SEED, name: '', claimed: 0, xrd: 120000 },
     ]);
+  });
+
+  it('produces verified dApp definitions immediately on Step 1 before all sources finish', async () => {
+    const tokens = Array.from({ length: 120 }, (_, i) => ({
+      address: `resource_rdx1tok${i}`,
+    }));
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.startsWith('https://api.ociswap.com/tokens')) {
+        return new Response(JSON.stringify({ data: tokens, next_cursor: null }), { status: 200 });
+      }
+      if (url === 'https://radix.defiplaza.net/api/pairs') {
+        return new Response(JSON.stringify({ data: [] }), { status: 200 });
+      }
+      if (url.endsWith('/state/entity/details')) {
+        const body = JSON.parse(String(init?.body)) as {
+          addresses: string[];
+          opt_ins?: { explicit_metadata?: string[] };
+        };
+        if (body.opt_ins?.explicit_metadata?.includes('dapp_definition')) {
+          return metadataResponse(body.addresses, (addr) => ({
+            explicit_metadata: {
+              items: [
+                {
+                  key: 'dapp_definition',
+                  value: {
+                    typed: { type: 'GlobalAddress', value: `account_rdx1dapp_${addr.slice(12)}` },
+                  },
+                },
+              ],
+            },
+          }));
+        }
+        return metadataResponse(body.addresses, (addr) => ({
+          explicit_metadata: {
+            items: [
+              { key: 'account_type', value: { typed: { type: 'String', value: 'dapp definition' } } },
+              { key: 'name', value: { typed: { type: 'String', value: addr === MAINNET_SEED ? 'Radix Community' : `App ${addr}` } } },
+            ],
+          },
+          fungible_resources: { items: [{ resource_address: XRD_MAINNET, amount: '50' }] },
+        }));
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    // First step only processes 3 discovery batches (60 sources out of 120+), yet must already verify candidates.
+    expect(await service.advanceDappDefinitions('mainnet')).toBe('advanced');
+    const step1 = await service.readDappDefinitions('mainnet');
+    expect(step1.partial).toBe(true);
+    expect(step1.wantsStep).toBe(true);
+    expect(step1.accounts.length).toBeGreaterThan(20);
+  });
+
+  it('bisects and skips malformed Bech32M addresses on Gateway HTTP 400 without failing valid siblings', async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.startsWith('https://api.ociswap.com/tokens')) {
+        return new Response(
+          JSON.stringify({ data: [{ address: 'resource_rdx1has_bad_ref' }], next_cursor: null }),
+          { status: 200 },
+        );
+      }
+      if (url === 'https://radix.defiplaza.net/api/pairs') {
+        return new Response(JSON.stringify({ data: [] }), { status: 200 });
+      }
+      if (url.endsWith('/state/entity/details')) {
+        const body = JSON.parse(String(init?.body)) as {
+          addresses: string[];
+          opt_ins?: { explicit_metadata?: string[] };
+        };
+        if (body.addresses.includes('account_rdx1malformed_bad')) {
+          return new Response(JSON.stringify({ code: 400 }), { status: 400 });
+        }
+        if (body.opt_ins?.explicit_metadata?.includes('dapp_definition')) {
+          return metadataResponse(body.addresses, (addr) =>
+            addr === 'resource_rdx1has_bad_ref'
+              ? {
+                  explicit_metadata: {
+                    items: [
+                      {
+                        key: 'dapp_definitions',
+                        value: {
+                          typed: {
+                            type: 'GlobalAddressArray',
+                            values: ['account_rdx1malformed_bad', 'account_rdx1valid_dapp'],
+                          },
+                        },
+                      },
+                    ],
+                  },
+                }
+              : { explicit_metadata: { items: [] } },
+          );
+        }
+        return metadataResponse(body.addresses, (addr) => ({
+          explicit_metadata: {
+            items: [
+              { key: 'account_type', value: { typed: { type: 'String', value: 'dapp definition' } } },
+              { key: 'name', value: { typed: { type: 'String', value: addr === MAINNET_SEED ? 'Seed App' : 'Valid App' } } },
+            ],
+          },
+          fungible_resources: { items: [{ resource_address: XRD_MAINNET, amount: '100' }] },
+        }));
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    expect(await service.advanceDappDefinitions('mainnet')).toBe('finished');
+    const result = await service.readDappDefinitions('mainnet');
+    expect(result.accounts.map((a) => a.address)).toEqual([MAINNET_SEED, 'account_rdx1valid_dapp']);
   });
 
   it('continues cleanly when external Ociswap and DefiPlaza APIs fail', async () => {
@@ -230,7 +350,7 @@ describe('dappDefinitions background scan', () => {
     expect(result.partial).toBe(false);
     expect(result.accounts).toEqual([
       {
-        address: 'account_rdx12y4l35lh2543nfa9pyyzvsh64ssu0dv6fq20gg8suslwmjvkylejgj',
+        address: MAINNET_SEED,
         name: 'Radix Community',
         claimed: 0,
         xrd: 42,
@@ -264,7 +384,7 @@ describe('dappDefinitions background scan', () => {
     const result = await service.readDappDefinitions('stokenet');
     expect(result.accounts).toEqual([
       {
-        address: 'account_tdx_2_12y6l2xeqhmscl95huz7ru72a24esmsn84j7qew4gux0a4fptyspyd7',
+        address: STOKENET_SEED,
         name: 'Stokenet Console',
         claimed: 0,
         xrd: 10,
@@ -279,7 +399,7 @@ describe('dappDefinitions background scan', () => {
         return new Response(JSON.stringify({ data: [{ address: 'resource_rdx1a' }], next_cursor: null }), { status: 200 });
       }
       if (url === 'https://radix.defiplaza.net/api/pairs') {
-        return new Response(JSON.stringify([]), { status: 200 });
+        return new Response(JSON.stringify({ data: [] }), { status: 200 });
       }
       if (url.endsWith('/state/entity/details')) {
         calls += 1;
