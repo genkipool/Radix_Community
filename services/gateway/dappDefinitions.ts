@@ -13,20 +13,34 @@ import type { Network } from './client';
  * cached for 24h in Redis) collects candidate entity addresses from ecosystem registries,
  * inspects their `dapp_definition`/`dapp_definitions` metadata, and verifies `account_type`,
  * `name`, claimed count, and Global XRD balance in batches of 20.
+ *
+ * Each step interleaves discovery batches with verification batches so the very first
+ * step immediately produces verified dApp definition accounts rather than returning [].
  */
 
-const BATCHES_PER_STEP = 5;
+const BATCHES_PER_STEP = 6;
+const DISCOVER_BATCHES_PER_STEP = 3;
 const DETAILS_BATCH = 20;
 const REQUEST_GAP_MS = 250;
 const STEP_INTERVAL_S = 15;
 const FRESH_MS = 24 * 60 * 60 * 1000;
-const MAX_OCISWAP_PAGES = 15;
+const MAX_OCISWAP_PAGES = 6;
 const SEED_FETCH_TIMEOUT_MS = 8_000;
 
 const SEED_DAPP_DEFINITIONS: Record<Network, readonly string[]> = {
-  mainnet: ['account_rdx12y4l35lh2543nfa9pyyzvsh64ssu0dv6fq20gg8suslwmjvkylejgj'],
-  stokenet: ['account_tdx_2_12y6l2xeqhmscl95huz7ru72a24esmsn84j7qew4gux0a4fptyspyd7'],
+  mainnet: ['account_rdx1283533slsjtx5r5efdj8c9864vsrg3p3vrw9cr25qyq8f0adlvvuc7'],
+  stokenet: ['account_tdx_2_129grv2vv4q3w7aqzzwesc5k0xp4lg5dj4p78q80ca79rj5rct8mujk'],
 };
+
+const DEFIPLAZA_ADDRESS_FIELDS = [
+  'baseToken',
+  'quoteToken',
+  'dexAddress',
+  'address',
+  'baseAddress',
+  'quoteAddress',
+  'componentAddress',
+] as const;
 
 export interface DappDefinitionAccount {
   address: string;
@@ -42,7 +56,6 @@ export interface DappDefinitionList {
 }
 
 interface Scan {
-  phase: 'discover' | 'verify';
   sources: string[];
   sourceIndex: number;
   candidates: string[];
@@ -67,27 +80,39 @@ interface MetadataEntry {
   };
 }
 
+interface EntityDetailsItem {
+  address: string;
+  explicit_metadata?: {
+    items?: MetadataEntry[];
+  };
+  fungible_resources?: {
+    items?: Array<{
+      resource_address: string;
+      amount?: string;
+    }>;
+  };
+}
+
 interface EntityDetailsResponse {
-  items?: Array<{
-    address: string;
-    explicit_metadata?: {
-      items?: MetadataEntry[];
-    };
-    fungible_resources?: {
-      items?: Array<{
-        resource_address: string;
-        amount?: string;
-      }>;
-    };
-  }>;
+  items?: EntityDetailsItem[];
 }
 
 interface OciswapTokensResponse {
   data?: Array<{ address?: unknown }>;
-  next_cursor?: string | null;
+  next_cursor?: string | number | null;
 }
 
-const store = createScanStore<State>('dapp_defs');
+class GatewayHttpError extends Error {
+  constructor(readonly status: number) {
+    super(`Gateway ${status}`);
+  }
+}
+
+const store = createScanStore<State>('dapp_defs_v2');
+
+const isNetworkAccount = (network: Network, value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.startsWith(network === 'stokenet' ? 'account_tdx_2_1' : 'account_rdx1');
 
 const sortDappDefinitions = (accounts: Iterable<DappDefinitionAccount>): DappDefinitionAccount[] =>
   [...accounts].toSorted(
@@ -112,19 +137,51 @@ async function post<T>(network: Network, path: string, body: unknown): Promise<T
     cache: 'no-store',
   });
   assertNotRateLimited(res);
-  if (!res.ok) throw new Error(`Gateway ${res.status}`);
+  if (!res.ok) throw new GatewayHttpError(res.status);
   return res.json() as Promise<T>;
+}
+
+/**
+ * Fetches `/state/entity/details` for a batch of addresses, bisecting on HTTP 400 so
+ * a single malformed address in third-party metadata never aborts the whole batch.
+ */
+async function fetchEntityDetailsBatch(
+  network: Network,
+  addresses: string[],
+  bodyWithoutAddresses: Record<string, unknown>,
+): Promise<EntityDetailsItem[]> {
+  if (addresses.length === 0) return [];
+  try {
+    const res = await post<EntityDetailsResponse>(network, '/state/entity/details', {
+      addresses,
+      ...bodyWithoutAddresses,
+    });
+    return res.items ?? [];
+  } catch (err) {
+    if (err instanceof GatewayHttpError && err.status === 400) {
+      if (addresses.length === 1) {
+        logger.warn({ network, address: addresses[0] }, '[Rankings] Skipping invalid entity address');
+        return [];
+      }
+      const mid = Math.ceil(addresses.length / 2);
+      const left = await fetchEntityDetailsBatch(network, addresses.slice(0, mid), bodyWithoutAddresses);
+      await wait();
+      const right = await fetchEntityDetailsBatch(network, addresses.slice(mid), bodyWithoutAddresses);
+      return [...left, ...right];
+    }
+    throw err;
+  }
 }
 
 async function fetchMainnetEcosystemSources(): Promise<string[]> {
   const sources = new Set<string>();
 
   try {
-    let cursor: string | undefined;
+    let cursor: string | number | undefined;
     for (let page = 0; page < MAX_OCISWAP_PAGES; page++) {
-      const qs = cursor
-        ? `limit=100&cursor=${encodeURIComponent(cursor)}`
-        : 'limit=100';
+      const qs = cursor !== undefined
+        ? `limit=100&order=rank&direction=asc&cursor=${encodeURIComponent(String(cursor))}`
+        : 'limit=100&order=rank&direction=asc';
       const res = await fetch(`https://api.ociswap.com/tokens?${qs}`, {
         signal: AbortSignal.timeout(SEED_FETCH_TIMEOUT_MS),
         cache: 'no-store',
@@ -136,7 +193,9 @@ async function fetchMainnetEcosystemSources(): Promise<string[]> {
           sources.add(item.address);
         }
       }
-      if (!payload.next_cursor) break;
+      if (payload.next_cursor === null || payload.next_cursor === undefined || payload.next_cursor === '') {
+        break;
+      }
       cursor = payload.next_cursor;
     }
   } catch {
@@ -156,7 +215,7 @@ async function fetchMainnetEcosystemSources(): Promise<string[]> {
         ? payload
         : (payload.data ?? payload.pairs ?? []);
       for (const row of rows) {
-        for (const field of ['baseAddress', 'quoteAddress', 'address', 'componentAddress']) {
+        for (const field of DEFIPLAZA_ADDRESS_FIELDS) {
           const val = row[field];
           if (
             typeof val === 'string' &&
@@ -191,6 +250,7 @@ async function collectSeeds(
 }
 
 function extractDappCandidates(
+  network: Network,
   items: MetadataEntry[] | undefined,
   candidates: Set<string>,
 ): void {
@@ -200,13 +260,12 @@ function extractDappCandidates(
     if (
       entry.key === 'dapp_definition' &&
       typed.type === 'GlobalAddress' &&
-      typeof typed.value === 'string' &&
-      typed.value.startsWith('account_')
+      isNetworkAccount(network, typed.value)
     ) {
       candidates.add(typed.value);
     } else if (entry.key === 'dapp_definitions' && Array.isArray(typed.values)) {
       for (const val of typed.values) {
-        if (typeof val === 'string' && val.startsWith('account_')) {
+        if (isNetworkAccount(network, val)) {
           candidates.add(val);
         }
       }
@@ -215,10 +274,11 @@ function extractDappCandidates(
 }
 
 function parseVerifiedDappDefinition(
-  item: NonNullable<EntityDetailsResponse['items']>[number],
+  network: Network,
+  item: EntityDetailsItem,
   xrdAddress: string,
 ): DappDefinitionAccount | null {
-  if (!item.address.startsWith('account_')) return null;
+  if (!isNetworkAccount(network, item.address)) return null;
 
   const meta = new Map<string, MetadataEntry['value']>();
   for (const entry of item.explicit_metadata?.items ?? []) {
@@ -276,8 +336,8 @@ export async function readDappDefinitions(
 }
 
 /**
- * Advances the dApp definitions discovery & verification scan by a few batches,
- * or restarts it once stale (every 24h).
+ * Advances the dApp definitions discovery & verification scan by a few interleaved
+ * batches, or restarts it once stale (every 24h).
  */
 export async function advanceDappDefinitions(
   network: Network,
@@ -300,7 +360,6 @@ export async function advanceDappDefinitions(
     } else {
       const { sources, candidates } = await collectSeeds(network);
       scan = {
-        phase: sources.length > 0 ? 'discover' : 'verify',
         sources,
         sourceIndex: 0,
         candidates,
@@ -315,54 +374,52 @@ export async function advanceDappDefinitions(
     );
     const xrdAddress = getXrdAddress(network);
     let batchesUsed = 0;
+    let discoverUsed = 0;
     let madeProgress = false;
     let limited: RateLimited | null = null;
 
     try {
-      while (scan.phase === 'discover' && batchesUsed < BATCHES_PER_STEP) {
+      while (
+        scan.sourceIndex < scan.sources.length &&
+        discoverUsed < DISCOVER_BATCHES_PER_STEP &&
+        batchesUsed < BATCHES_PER_STEP
+      ) {
         const chunk = scan.sources.slice(scan.sourceIndex, scan.sourceIndex + DETAILS_BATCH);
-        if (chunk.length === 0) {
-          scan.phase = 'verify';
-          scan.sources = [];
-          scan.sourceIndex = 0;
-          break;
-        }
+        if (chunk.length === 0) break;
         if (batchesUsed > 0) await wait();
 
-        const data = await post<EntityDetailsResponse>(network, '/state/entity/details', {
-          addresses: chunk,
+        const items = await fetchEntityDetailsBatch(network, chunk, {
           opt_ins: { explicit_metadata: ['dapp_definitions', 'dapp_definition'] },
         });
-        for (const item of data.items ?? []) {
-          extractDappCandidates(item.explicit_metadata?.items, candidates);
+        for (const item of items) {
+          extractDappCandidates(network, item.explicit_metadata?.items, candidates);
         }
 
         scan.sourceIndex += chunk.length;
         scan.candidates = [...candidates];
         batchesUsed += 1;
+        discoverUsed += 1;
         madeProgress = true;
-
-        if (scan.sourceIndex >= scan.sources.length) {
-          scan.phase = 'verify';
-          scan.sources = [];
-          scan.sourceIndex = 0;
-        }
       }
 
-      while (scan.phase === 'verify' && batchesUsed < BATCHES_PER_STEP) {
+      if (scan.sourceIndex >= scan.sources.length) {
+        scan.sources = [];
+        scan.sourceIndex = 0;
+      }
+
+      while (scan.verifyIndex < scan.candidates.length && batchesUsed < BATCHES_PER_STEP) {
         const chunk = scan.candidates.slice(scan.verifyIndex, scan.verifyIndex + DETAILS_BATCH);
         if (chunk.length === 0) break;
         if (batchesUsed > 0) await wait();
 
-        const data = await post<EntityDetailsResponse>(network, '/state/entity/details', {
-          addresses: chunk,
+        const items = await fetchEntityDetailsBatch(network, chunk, {
           aggregation_level: 'Global',
           opt_ins: {
             explicit_metadata: ['account_type', 'name', 'claimed_entities', 'claimed_websites'],
           },
         });
-        for (const item of data.items ?? []) {
-          const verified = parseVerifiedDappDefinition(item, xrdAddress);
+        for (const item of items) {
+          const verified = parseVerifiedDappDefinition(network, item, xrdAddress);
           if (verified) foundMap.set(verified.address, verified);
         }
 
@@ -377,7 +434,8 @@ export async function advanceDappDefinitions(
     }
 
     const sorted = sortDappDefinitions(foundMap.values());
-    const finished = scan.phase === 'verify' && scan.verifyIndex >= scan.candidates.length;
+    const finished =
+      scan.sources.length === 0 && scan.verifyIndex >= scan.candidates.length;
 
     if (finished && !limited) {
       await store.write(network, { accounts: sorted, updatedAt: Date.now() });
