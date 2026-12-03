@@ -49,22 +49,30 @@
         {
           "step": "01",
           "title": "Titulares de Tokens (XRD)",
-          "desc": "Proponen y votan todo. Cada XRD desplegado en la red equivale a un voto: XRD líquido, LSUs de validadores, LSULP y posiciones de liquidez elegibles en DEXs."
+          "desc": "Proponen y votan todo. Cada XRD desplegado en la red equivale a un voto: XRD líquido, LSUs de validadores, LSULP y posiciones de liquidez elegibles en DEXs.",
+          "sourceLabel": "Marco de Propuestas y Votación",
+          "sourceHref": "#doc-proposal-and-voting-framework"
         },
         {
           "step": "02",
           "title": "Consejo de Rendición de Cuentas (RAC)",
-          "desc": "Órgano electo que vela por el cumplimiento de los procesos sin gobernarlos. Un Consejo de Transición de 5 miembros ejerce hasta que se elija el Consejo Permanente (5–7 plazas)."
+          "desc": "Órgano electo que vela por el cumplimiento de los procesos sin gobernarlos. Un Consejo de Transición de 5 miembros ejerce hasta que tome posesión el Consejo Permanente (7 plazas electas).",
+          "sourceLabel": "Mandato RAC",
+          "sourceHref": "#doc-rac-mandate"
         },
         {
           "step": "03",
           "title": "Funciones Delegadas",
-          "desc": "Roles operativos asignados por el Consejo Permanente entre sus propios miembros: Firmantes de Tesorería, Operador de Gobernanza, Firmante Legal, Enlace de Cumplimiento y Custodio Web2."
+          "desc": "Roles operativos asignados por el Consejo Permanente entre sus propios miembros: Firmantes de Tesorería, Operador de Gobernanza, Firmante Legal, Enlace de Cumplimiento y Custodio Web2.",
+          "sourceLabel": "Mandato de Delegados",
+          "sourceHref": "#doc-delegate-mandate"
         },
         {
           "step": "04",
           "title": "Grupos de Trabajo (Working Groups)",
-          "desc": "Equipos de ejecución dirigidos por Stewards electos que operan estrictamente dentro de estatutos y presupuestos aprobados por la comunidad."
+          "desc": "Equipos de ejecución dirigidos por Stewards electos que operan estrictamente dentro de estatutos y presupuestos aprobados por la comunidad.",
+          "sourceLabel": "Marco de Grupos de Trabajo",
+          "sourceHref": "#doc-working-group-framework"
         }
       ],
       "precedenceTitle": "Jerarquía normativa (precedencia del Operating Agreement)",
@@ -73,27 +81,32 @@
         {
           "rank": "01",
           "title": "Legislación de las Islas Marshall y Certificado de Constitución",
-          "desc": "Base legal estatutaria e instrumento de registro oficial."
+          "desc": "Base legal estatutaria e instrumento de registro oficial.",
+          "href": "#doc-certificate-of-formation"
         },
         {
           "rank": "02",
           "title": "Operating Agreement (Acuerdo Operativo)",
-          "desc": "Instrumento legal principal registrado de la entidad; otorga validez jurídica al Charter y a las políticas operativas."
+          "desc": "Instrumento legal principal registrado de la entidad; otorga validez jurídica al Charter y a las políticas operativas.",
+          "href": "#doc-operating-agreement"
         },
         {
           "rank": "03",
           "title": "Charter de Gobernanza",
-          "desc": "La constitución de la DAO: subordinada al Operating Agreement, pero prevalece sobre todas las políticas operativas."
+          "desc": "La constitución de la DAO: subordinada al Operating Agreement, pero prevalece sobre todas las políticas operativas.",
+          "href": "#doc-charter"
         },
         {
           "rank": "04",
           "title": "Políticas Operativas",
-          "desc": "Los 19 reglamentos ratificados sobre votación, tesorería, roles, conducta, disputas, emergencias, colaboradores, código y cumplimiento."
+          "desc": "Los 19 reglamentos ratificados sobre votación, tesorería, roles, conducta, disputas, emergencias, colaboradores, código y cumplimiento.",
+          "href": "#documents"
         },
         {
           "rank": "05",
           "title": "Registro de Parámetros de la DAO",
-          "desc": "Fuente única para valores ajustables como umbrales de votación, quórums, plazos y topes presupuestarios."
+          "desc": "Fuente única para valores ajustables como umbrales de votación, quórums, plazos y topes presupuestarios.",
+          "href": "#doc-dao-parameters-registry"
         }
       ],
       "guidesTitle": "Guías de lectura en lenguaje claro",

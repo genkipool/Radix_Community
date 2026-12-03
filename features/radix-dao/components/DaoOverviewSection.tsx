@@ -1,4 +1,4 @@
-import { BookOpen, ExternalLink, Scale } from 'lucide-react';
+import { BookOpen, ExternalLink, FileText, Scale } from 'lucide-react';
 import { SectionHeader } from '@/components/layout/SectionHeader';
 import { FadeIn } from '@/components/ui/FadeIn';
 import { DAO_EXTERNAL_LINKS } from '../data/radixDaoData';
@@ -54,6 +54,13 @@ export function DaoOverviewSection({ overview }: DaoOverviewSectionProps) {
                       <p className="mt-1 text-sm text-[var(--color-text-muted)] leading-relaxed">
                         {tier.desc}
                       </p>
+                      <a
+                        href={tier.sourceHref}
+                        className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--color-secondary)] hover:underline"
+                      >
+                        <FileText className="size-3 shrink-0" aria-hidden="true" />
+                        <span>{tier.sourceLabel}</span>
+                      </a>
                     </div>
                   </li>
                 </FadeIn>
@@ -80,8 +87,17 @@ export function DaoOverviewSection({ overview }: DaoOverviewSectionProps) {
                       {item.rank}
                     </span>
                     <div className="min-w-0">
-                      <h4 className="text-base font-bold text-[var(--color-text-main)]">
-                        {item.title}
+                      <h4>
+                        <a
+                          href={item.href}
+                          className="group inline-flex items-center gap-1.5 text-base font-bold text-[var(--color-text-main)] hover:text-[var(--color-secondary)] transition-colors"
+                        >
+                          <span>{item.title}</span>
+                          <FileText
+                            className="size-3.5 shrink-0 text-[var(--color-secondary)] opacity-80 group-hover:opacity-100 transition-opacity"
+                            aria-hidden="true"
+                          />
+                        </a>
                       </h4>
                       <p className="mt-0.5 text-sm text-[var(--color-text-muted)] leading-relaxed">
                         {item.desc}
