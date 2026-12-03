@@ -117,6 +117,7 @@ export type TxTag = (typeof TX_TAGS)[number];
 export const RANKING_KEYS = [
   'top_accounts',
   'xrd_domains',
+  'dapp_definitions',
   'top_lsu',
   'access_controllers',
   'owner_unlocks',

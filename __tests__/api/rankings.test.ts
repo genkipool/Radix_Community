@@ -20,6 +20,13 @@ vi.mock('@/services/gateway/xrdDomains', () => ({
     advanceXrdDomains: (...args: unknown[]) => advanceXrdDomains(...args),
 }));
 
+const readDappDefinitions = vi.fn();
+const advanceDappDefinitions = vi.fn();
+vi.mock('@/services/gateway/dappDefinitions', () => ({
+    readDappDefinitions: (...args: unknown[]) => readDappDefinitions(...args),
+    advanceDappDefinitions: (...args: unknown[]) => advanceDappDefinitions(...args),
+}));
+
 const request = (query: string) => new NextRequest(`http://localhost/api/rankings?${query}`);
 
 const holder = (holder_address: string, amount: string) => ({ holder_address, amount });
@@ -74,7 +81,9 @@ describe('GET /api/rankings', () => {
         const fetchMock = vi.fn();
         vi.stubGlobal('fetch', fetchMock);
 
-        const first = await (await GET(request('type=xrd_domains&network=mainnet'))).json() as {
+        const firstRes = await GET(request('type=xrd_domains&network=mainnet'));
+        expect(firstRes.headers.get('Cache-Control')).toBe('public, s-maxage=300, stale-while-revalidate=600');
+        const first = await firstRes.json() as {
             accounts: { address: string; amount?: string }[];
             nextCursor?: string;
             partial?: boolean;
@@ -146,6 +155,43 @@ describe('GET /api/rankings', () => {
         const body = await (await GET(request('type=fee_changes'))).json() as { accounts: { address: string }[]; nextCursor?: string };
         expect(body.accounts).toEqual([{ address: 'validator_rdx1fee' }]);
         expect(body.nextCursor).toBeUndefined();
+    });
+
+    it('serves dApp definition accounts from store, bootstraps empty state, and caches fresh reads for 300s', async () => {
+        const accounts = Array.from({ length: 30 }, (_, i) => ({
+            address: `account_rdx1dapp${i}`,
+            name: `dApp ${i}`,
+            claimed: 30 - i,
+            xrd: 5000 - i * 50,
+        }));
+        readDappDefinitions
+            .mockResolvedValueOnce({ accounts: [], partial: true, wantsStep: true })
+            .mockResolvedValue({ accounts, partial: false, wantsStep: false });
+        advanceDappDefinitions.mockResolvedValue('finished');
+        const fetchMock = vi.fn();
+        vi.stubGlobal('fetch', fetchMock);
+
+        const firstRes = await GET(request('type=dapp_definitions&network=mainnet'));
+        expect(advanceDappDefinitions).toHaveBeenCalledWith('mainnet');
+        expect(firstRes.headers.get('Cache-Control')).toBe('public, s-maxage=300, stale-while-revalidate=600');
+        const first = await firstRes.json() as {
+            accounts: { address: string; amount?: string }[];
+            nextCursor?: string;
+            partial?: boolean;
+        };
+        expect(first.accounts).toHaveLength(25);
+        expect(first.accounts[0]).toEqual({ address: 'account_rdx1dapp0', amount: '5000' });
+        expect(first.nextCursor).toBe('25');
+        expect(first.partial).toBe(false);
+
+        const second = await (await GET(request('type=dapp_definitions&network=mainnet&cursor=25'))).json() as {
+            accounts: { address: string; amount?: string }[];
+            nextCursor?: string;
+        };
+        expect(second.accounts).toHaveLength(5);
+        expect(second.accounts[0]).toEqual({ address: 'account_rdx1dapp25', amount: '3750' });
+        expect(second.nextCursor).toBeUndefined();
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('answers 503 without caching when the unlock list cannot be read', async () => {

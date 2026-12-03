@@ -20,7 +20,7 @@ import { ReadingModeButton } from '@/components/ui/ReadingModeButton';
 import { KNOWN_ACCOUNT_RANKING_KEYS } from '../explorador/constants/wellKnownAddresses';
 
 /** Rankings that have a data source; the others are not offered. */
-const RANKING_TAGS = ['top_accounts', 'xrd_domains', 'top_lsu', 'access_controllers', 'owner_unlocks', 'fee_changes'] as const;
+const RANKING_TAGS = ['top_accounts', 'xrd_domains', 'dapp_definitions', 'top_lsu', 'access_controllers', 'owner_unlocks', 'fee_changes'] as const;
 
 /**
  * DashboardToolbar

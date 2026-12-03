@@ -634,6 +634,7 @@ export default function DashboardClient({
   const rankingType: RankingType | null =
     activeRanking === 'top_accounts' ||
     activeRanking === 'xrd_domains' ||
+    activeRanking === 'dapp_definitions' ||
     activeRanking === 'top_lsu' ||
     activeRanking === 'access_controllers' ||
     activeRanking === 'owner_unlocks' ||

@@ -9,6 +9,7 @@ import { readTopLsu, advanceTopLsu } from '@/services/gateway/rankings';
 import { readAccessControllers, advanceAccessControllers } from '@/services/gateway/accessControllers';
 import { readValidatorWatch } from '@/services/gateway/validatorWatch';
 import { readXrdDomains, advanceXrdDomains } from '@/services/gateway/xrdDomains';
+import { readDappDefinitions, advanceDappDefinitions } from '@/services/gateway/dappDefinitions';
 
 /** Accounts per page of the rankings that are stored whole and paged here (LSU positions, Access Controllers). */
 const LSU_PAGE = 25;
@@ -24,8 +25,51 @@ interface HolderItem {
     amount: string;
 }
 
+interface ProgressiveXrdListState {
+    accounts: Array<{ address: string; xrd: number }>;
+    partial: boolean;
+    wantsStep: boolean;
+}
+
+async function serveProgressiveXrdList(
+    network: 'mainnet' | 'stokenet',
+    rawOffset: string | null,
+    read: (net: 'mainnet' | 'stokenet') => Promise<ProgressiveXrdListState>,
+    advance: (net: 'mainnet' | 'stokenet') => Promise<unknown>,
+    logLabel: string,
+) {
+    const offset = rawOffset && /^\d{1,5}$/.test(rawOffset) ? Number(rawOffset) : 0;
+    try {
+        let state = await read(network);
+        if (state.accounts.length === 0 && state.wantsStep) {
+            await advance(network);
+            state = await read(network);
+        }
+        if (state.wantsStep) after(() => advance(network));
+        const page = state.accounts.slice(offset, offset + LSU_PAGE);
+        return NextResponse.json({
+            accounts: page.map(a => ({ address: a.address, amount: String(a.xrd) })),
+            nextCursor: offset + LSU_PAGE < state.accounts.length ? String(offset + LSU_PAGE) : undefined,
+            partial: state.partial,
+        }, {
+            headers: {
+                'Cache-Control': state.wantsStep
+                    ? 'public, s-maxage=15, stale-while-revalidate=30'
+                    : 'public, s-maxage=300, stale-while-revalidate=600',
+            },
+        });
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        logger.error({ err: error, network }, `${logLabel} ranking error: %s`, message);
+        return NextResponse.json({ error: 'rankings_unavailable' }, {
+            status: 503,
+            headers: { 'Cache-Control': 'no-store', 'Retry-After': '5' },
+        });
+    }
+}
+
 /**
- * GET /api/rankings?type=top_accounts|top_lsu|access_controllers|owner_unlocks|fee_changes&network=mainnet[&cursor=…]
+ * GET /api/rankings?type=top_accounts|xrd_domains|dapp_definitions|top_lsu|access_controllers|owner_unlocks|fee_changes&network=mainnet[&cursor=…]
  *
  * `top_accounts`: the accounts holding the most XRD, one page at a time. The Gateway's
  * resource-holders extension already returns holders ordered by balance and
@@ -50,6 +94,7 @@ export async function GET(request: NextRequest) {
     if (
         type !== 'top_accounts' &&
         type !== 'xrd_domains' &&
+        type !== 'dapp_definitions' &&
         type !== 'top_lsu' &&
         type !== 'access_controllers' &&
         type !== 'owner_unlocks' &&
@@ -142,35 +187,23 @@ export async function GET(request: NextRequest) {
     }
 
     if (type === 'xrd_domains') {
-        const rawOffset = searchParams.get('cursor');
-        const offset = rawOffset && /^\d{1,5}$/.test(rawOffset) ? Number(rawOffset) : 0;
-        try {
-            let state = await readXrdDomains(network);
-            if (state.accounts.length === 0 && state.wantsStep) {
-                await advanceXrdDomains(network);
-                state = await readXrdDomains(network);
-            }
-            if (state.wantsStep) after(() => advanceXrdDomains(network));
-            const page = state.accounts.slice(offset, offset + LSU_PAGE);
-            return NextResponse.json({
-                accounts: page.map(a => ({ address: a.address, amount: String(a.xrd) })),
-                nextCursor: offset + LSU_PAGE < state.accounts.length ? String(offset + LSU_PAGE) : undefined,
-                partial: state.partial,
-            }, {
-                headers: {
-                    'Cache-Control': state.wantsStep
-                        ? 'public, s-maxage=15, stale-while-revalidate=30'
-                        : 'public, s-maxage=60, stale-while-revalidate=300',
-                },
-            });
-        } catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
-            logger.error({ err: error, network }, 'XRD domains ranking error: %s', message);
-            return NextResponse.json({ error: 'rankings_unavailable' }, {
-                status: 503,
-                headers: { 'Cache-Control': 'no-store', 'Retry-After': '5' },
-            });
-        }
+        return serveProgressiveXrdList(
+            network,
+            searchParams.get('cursor'),
+            readXrdDomains,
+            advanceXrdDomains,
+            'XRD domains',
+        );
+    }
+
+    if (type === 'dapp_definitions') {
+        return serveProgressiveXrdList(
+            network,
+            searchParams.get('cursor'),
+            readDappDefinitions,
+            advanceDappDefinitions,
+            'dApp definitions',
+        );
     }
 
     const cursor = validateCursor(searchParams.get('cursor'));

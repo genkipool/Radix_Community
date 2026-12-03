@@ -267,7 +267,7 @@ export interface RankedAccount {
     validator?: string;
 }
 
-export type RankingType = 'top_accounts' | 'xrd_domains' | 'top_lsu' | 'access_controllers' | 'owner_unlocks' | 'fee_changes';
+export type RankingType = 'top_accounts' | 'xrd_domains' | 'dapp_definitions' | 'top_lsu' | 'access_controllers' | 'owner_unlocks' | 'fee_changes';
 
 /** One page of a ranking of accounts, biggest first. */
 export async function apiFetchRanking(

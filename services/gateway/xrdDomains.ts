@@ -15,11 +15,11 @@ import type { Network } from './client';
  */
 
 const HOLDERS_PAGE = 100;
-const PAGES_PER_STEP = 2;
+const PAGES_PER_STEP = 4;
 const DETAILS_BATCH = 20;
 const REQUEST_GAP_MS = 250;
 const STEP_INTERVAL_S = 15;
-const FRESH_MS = 30 * 60 * 1000;
+const FRESH_MS = 12 * 60 * 60 * 1000;
 
 export interface XrdDomainAccount {
   address: string;
