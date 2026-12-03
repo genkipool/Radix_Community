@@ -11,13 +11,14 @@ interface DaoFoundingSequenceProps {
 }
 
 /**
- * Equal-height 2-column Founding Sequence:
- *  - Left column: 2 completed milestones (aligned row-for-row with right column)
- *  - Right column: 2 upcoming milestones (GP-ELECT-1 & GP-ACTIVATE-1)
+ * 2-column Founding Sequence:
+ *  - Left column: completed milestones
+ *  - Right column: next & upcoming milestones
  */
 export function DaoFoundingSequence({ sequence }: DaoFoundingSequenceProps) {
   const completedSteps = sequence.steps.filter((s) => s.status === 'completed');
   const upcomingSteps = sequence.steps.filter((s) => s.status !== 'completed');
+  const hasUpcoming = upcomingSteps.some((s) => s.status === 'upcoming');
 
   return (
     <DaoSection id="sequence">
@@ -50,7 +51,7 @@ export function DaoFoundingSequence({ sequence }: DaoFoundingSequenceProps) {
               </h3>
             </FadeIn>
 
-            <div className="flex-1 grid grid-rows-2 gap-5">
+            <div className="flex-1 flex flex-col gap-5">
               {completedSteps.map((step, i) => (
                 <FadeIn
                   key={step.code}
@@ -87,11 +88,13 @@ export function DaoFoundingSequence({ sequence }: DaoFoundingSequenceProps) {
           <div className="flex flex-col">
             <FadeIn className="mb-8">
               <h3 className="text-2xl font-bold text-[var(--color-text-main)]">
-                {sequence.statusLabels.next} &amp; {sequence.statusLabels.upcoming}
+                {hasUpcoming
+                  ? `${sequence.statusLabels.next} & ${sequence.statusLabels.upcoming}`
+                  : sequence.statusLabels.next}
               </h3>
             </FadeIn>
 
-            <div className="flex-1 grid grid-rows-2 gap-5">
+            <div className="flex-1 flex flex-col gap-5">
               {upcomingSteps.map((step, i) => {
                 const isNext = step.status === 'next';
                 return (

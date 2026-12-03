@@ -39,9 +39,16 @@ export interface DaoTransitionMember {
   isLlcMember: boolean;
 }
 
+export type DaoElectionOutcome = 'elected' | 'reserve' | 'not_elected';
+
+export type DaoElectionGrade = 'excellent' | 'very_good' | 'good' | 'acceptable' | 'poor';
+
 export interface DaoPermanentCandidate {
   id: string;
   number: string;
+  rank: number;
+  outcome: DaoElectionOutcome;
+  grade: DaoElectionGrade;
   name: string;
   handle?: string;
   isCurrentTrac: boolean;

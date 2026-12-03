@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 interface DaoStatusBadgeProps {
-  variant: 'primary' | 'accent' | 'neutral';
+  variant: 'primary' | 'secondary' | 'accent' | 'neutral';
   size?: 'xs' | 'sm';
   title?: string;
   className?: string;
@@ -11,6 +11,8 @@ interface DaoStatusBadgeProps {
 const VARIANT_CLASSES: Record<DaoStatusBadgeProps['variant'], string> = {
   primary:
     'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/25',
+  secondary:
+    'bg-[var(--color-secondary)]/10 text-[var(--color-secondary)] border-[var(--color-secondary)]/30',
   accent:
     'bg-[var(--color-accent)]/10 text-[var(--color-accent)] border-[var(--color-accent)]/30',
   neutral:

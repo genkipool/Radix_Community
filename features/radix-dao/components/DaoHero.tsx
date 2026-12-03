@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowDownToLine, ArrowUpRight, CheckCircle2, Clock, Landmark, ShieldCheck, Sparkles, Vote } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpRight, BarChart3, CheckCircle2, Clock, Landmark, ShieldCheck, Sparkles } from 'lucide-react';
 import { FadeIn } from '@/components/ui/FadeIn';
 import { DAO_DOCUMENTS, DAO_LEGAL_FACTS } from '../data/radixDaoData';
 import type { DaoCopy } from '../types/radixDao.types';
@@ -11,7 +11,7 @@ interface DaoHeroProps {
 }
 
 export function DaoHero({ hero, sequenceSteps, locale }: DaoHeroProps) {
-  const electionHref = `/${locale}/governance/radix-dao/election/1`;
+  const electionHref = `/${locale}/governance/radix-dao/election/1?tab=results`;
   const stats = [
     { value: hero.facts.formedValue, label: hero.facts.formedLabel, gradient: true, title: undefined, href: undefined },
     { value: `${DAO_DOCUMENTS.length} PDFs`, label: hero.ctaDocs, gradient: false, title: undefined, href: '#documents' },
@@ -69,7 +69,7 @@ export function DaoHero({ hero, sequenceSteps, locale }: DaoHeroProps) {
                 href={electionHref}
                 className="inline-flex justify-center items-center gap-2 px-8 py-4 rounded-full bg-gradient-to-r from-[var(--color-accent)] to-[var(--color-secondary)] text-[var(--color-bg)] font-bold hover:opacity-90 transition-opacity"
               >
-                <Vote className="size-4 shrink-0" aria-hidden="true" />
+                <BarChart3 className="size-4 shrink-0" aria-hidden="true" />
                 <span>{hero.ctaVote}</span>
                 <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
               </Link>
@@ -140,7 +140,7 @@ export function DaoHero({ hero, sequenceSteps, locale }: DaoHeroProps) {
                   href={electionHref}
                   className="inline-flex items-center gap-1.5 font-bold text-[var(--color-primary)] hover:underline"
                 >
-                  <Vote className="size-4" aria-hidden="true" />
+                  <BarChart3 className="size-4" aria-hidden="true" />
                   <span>{hero.ctaVote}</span>
                   <ArrowUpRight className="size-3.5" aria-hidden="true" />
                 </Link>
