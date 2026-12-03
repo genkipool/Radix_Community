@@ -49,22 +49,30 @@
         {
           "step": "01",
           "title": "Token Holders (XRD)",
-          "desc": "Propose and vote on everything. Every XRD deployed across the network counts as one vote, including liquid XRD, validator LSUs, LSULP, and eligible DEX liquidity positions."
+          "desc": "Propose and vote on everything. Every XRD deployed across the network counts as one vote, including liquid XRD, validator LSUs, LSULP, and eligible DEX liquidity positions.",
+          "sourceLabel": "Proposal & Voting Framework",
+          "sourceHref": "#doc-proposal-and-voting-framework"
         },
         {
           "step": "02",
           "title": "Accountability Council (RAC)",
-          "desc": "Elected body that guards governance procedures without ruling them. A 5-seat Transition Council holds office until the Permanent Council (5–7 seats) is elected."
+          "desc": "Elected body that guards governance procedures without ruling them. A 5-seat Transition Council holds office until the Permanent Council (7 seats elected) takes office.",
+          "sourceLabel": "RAC Mandate",
+          "sourceHref": "#doc-rac-mandate"
         },
         {
           "step": "03",
           "title": "Delegated Functions",
-          "desc": "Operational roles allocated by the Permanent Council from its seated members: Treasury Signers, Governance Operator, Legal Signatory, Compliance Liaison, and Web2 Custodian."
+          "desc": "Operational roles allocated by the Permanent Council from its seated members: Treasury Signers, Governance Operator, Legal Signatory, Compliance Liaison, and Web2 Custodian.",
+          "sourceLabel": "Delegate Mandate",
+          "sourceHref": "#doc-delegate-mandate"
         },
         {
           "step": "04",
           "title": "Working Groups",
-          "desc": "Execution teams led by elected Stewards operating strictly within voter-approved charters and budgets."
+          "desc": "Execution teams led by elected Stewards operating strictly within voter-approved charters and budgets.",
+          "sourceLabel": "Working Group Framework",
+          "sourceHref": "#doc-working-group-framework"
         }
       ],
       "precedenceTitle": "Document precedence (OA-first hierarchy)",
@@ -73,27 +81,32 @@
         {
           "rank": "01",
           "title": "Marshall Islands Law & Certificate of Formation",
-          "desc": "Statutory legal foundation and filed registration instrument."
+          "desc": "Statutory legal foundation and filed registration instrument.",
+          "href": "#doc-certificate-of-formation"
         },
         {
           "rank": "02",
           "title": "Operating Agreement",
-          "desc": "The Company's primary legally registered instrument; gives legal recognition to the Charter and policies."
+          "desc": "The Company's primary legally registered instrument; gives legal recognition to the Charter and policies.",
+          "href": "#doc-operating-agreement"
         },
         {
           "rank": "03",
           "title": "Governance Charter",
-          "desc": "The DAO's governance constitution, subordinate to the Operating Agreement and prevailing over all operational policies."
+          "desc": "The DAO's governance constitution, subordinate to the Operating Agreement and prevailing over all operational policies.",
+          "href": "#doc-charter"
         },
         {
           "rank": "04",
           "title": "Operational Policies",
-          "desc": "The 19 ratified rulebooks covering voting, treasury, roles, conduct, disputes, emergencies, contributors, code, and compliance."
+          "desc": "The 19 ratified rulebooks covering voting, treasury, roles, conduct, disputes, emergencies, contributors, code, and compliance.",
+          "href": "#documents"
         },
         {
           "rank": "05",
           "title": "DAO Parameters Registry",
-          "desc": "Single source of truth for adjustable thresholds, quorums, time limits, and budget caps."
+          "desc": "Single source of truth for adjustable thresholds, quorums, time limits, and budget caps.",
+          "href": "#doc-dao-parameters-registry"
         }
       ],
       "guidesTitle": "Plain-language companion guides",
