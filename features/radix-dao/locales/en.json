@@ -161,6 +161,7 @@
           "desc": "Majority Judgment Election #1 closed on 3 December 2026 with quorum met and all 7 seats filled (Alfred_Dulaire, Tadas_GetRadix, linuxxx, Kadafi_Enduro, dazligth, Peterjan, and Leonets) plus 3 candidates on the 90-day reserve list (Markus, Genkipool, and Robellino1), exceeding the 5-seat activation minimum. Pending the 48-hour compliance challenge window, KYC, and written acceptance.",
           "sources": [
             { "label": "Election #1 Results", "href": "/governance/radix-dao/election/1?tab=results" },
+            { "label": "Official Results Notice (PDF)", "href": "#notices" },
             { "label": "TC#4 Results", "href": "/governance/radix-dao/temperature-check/4?tab=results" },
             { "label": "Elections Policy §7A", "href": "#doc-elections-and-role-governance-policy" }
           ]
@@ -621,6 +622,7 @@
       "expandHint": "View details",
       "defaultSummary": "Official record published in the Radix DAO notices registry. Open the official source below for the full text.",
       "summaries": {
+        "2026-12-04-permanent-rac-election-results": "Official signed notice published by the Transition RAC (projectShift) certifying the Permanent RAC Election #1 results (26 November – 3 December 2026): 7 elected seats (Alfred_Dulaire, Tadas_GetRadix, linuxxx, Kadafi_Enduro, dazligth, Peterjan, and Leonets) and 3 reserve members (Markus, Genkipool, and Robellino1), initiating the 48-hour Compliance Challenge window.",
         "2026-11-13-notice-of-non-elevation-temperature-check-number-2-burn-or-disable-radix-works-xrd-tokens": "The Transition RAC formally determined that Temperature Check #2 (\"Burn or disable Radix Works XRD tokens\") will not advance to a binding Governance Proposal. The signed resolution document details the constitutional and procedural grounds for non-elevation.",
         "2026-11-10-minutes-of-trac-meeting-on-nov-7th": "Signed minutes of the formal Transition RAC meeting held on 7 November 2026, recording decisions regarding the handover of mobile Store Apps control (iOS / Android) and the evaluation of Temperature Check #2.",
         "2026-10-31-transition-rac-meeting-minute-for-the-12th-october-2026-dao-formation-and-other-subjects": "Signed minutes of the 12 October 2026 Transition RAC meeting documenting the legal incorporation of Radix DAO LLC (filed 9 October 2026, MIDAO 10280-26) and subsequent operational steps.",
