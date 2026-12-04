@@ -22,6 +22,7 @@ import { olympiaTools } from './olympia';
 import { marketTools } from './market';
 import { accountOpsTools } from './accountOps';
 import { atomicSwapTools } from './atomicSwap';
+import { recoveryTools } from './recovery';
 
 export const knowledgeTools = [searchRadixDocsTool, readRadixDocTool];
 
@@ -37,6 +38,7 @@ export function getMcpRegistry(): McpToolRegistry {
     ...marketTools,
     ...accountOpsTools,
     ...atomicSwapTools,
+    ...recoveryTools,
     ...consoleTools,
     ...validatorTools,
     ...poolTools,

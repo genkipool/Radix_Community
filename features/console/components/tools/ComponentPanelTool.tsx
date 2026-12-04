@@ -1,76 +1,68 @@
 'use client';
 
 import { useState } from 'react';
-import { Braces, ChevronDown, Database, Eye, PencilLine, Play, ScanSearch, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Braces, CheckCircle2, ChevronDown, Code2, Database, Eye, Lock, PencilLine, Play, ScanSearch, ShieldCheck } from 'lucide-react';
 import { useRadixWallet } from '@/features/wallet/hooks/useRadixWallet';
 import { CopyButton } from '@/components/ui/CopyButton';
+import { SaveToAddressBookButton } from '@/features/wallet/components/SaveToAddressBookButton';
 import { truncateAddress } from '@/utils/formatters';
 import { useAccountResources } from '../../hooks/useAccountResources';
 import { useComponentBlueprint, type ComponentBlueprint } from '../../hooks/useComponentBlueprint';
 import { useConsoleTransaction } from '../../hooks/useConsoleTransaction';
 import { useTransactionPreview } from '../../hooks/useTransactionPreview';
-import { buildBadgeProofManifest } from '../../lib/badge-proof-manifest';
 import {
   RESERVED_METHODS,
-  typeHintExample,
+  schemaFromTypeHint,
   type BlueprintFunction,
   type BlueprintReceiver,
 } from '../../lib/blueprint-schema';
-import type { BadgeProofSelection } from '../../types/console.types';
+import {
+  type ArgValue,
+  buildComponentCallManifest,
+  defaultArgValue,
+  findMatchingBadgeProofs,
+  resolveMethodRequiredBadges,
+} from '../../lib/component-panel-args';
+import type { AccountHoldings, BadgeProofSelection, NonFungibleHolding } from '../../types/console.types';
 import type { ConsoleDictionary } from '../../types/i18n.types';
 import type { ConsoleToolProps } from '../ConsoleToolView';
 import { ToolSection } from '../shared/ToolSection';
 import { AccountPicker } from '../shared/AccountPicker';
 import { BadgeProofPicker } from '../shared/BadgeProofPicker';
 import { OptionButtons } from '../shared/OptionButtons';
-import { TextField, TextAreaField, AddressField } from '../shared/fields';
+import { TextAreaField, AddressField } from '../shared/fields';
 import { ManifestCode } from '../shared/ManifestCode';
 import { SimulateResultCard } from '../shared/SimulatePanel';
 import { TxResultBanner } from '../shared/TxResultBanner';
 import { useConsoleQueryState } from '../../hooks/useConsoleQueryState';
 import { consoleQueryParam } from '../../lib/console-query';
+import { ComponentArgInput, isWideArgField } from './ComponentArgInput';
 
 /* ─── Manifest assembly ───────────────────────────────────────────────────── */
 
 interface ExecutionOptions {
   proof: BadgeProofSelection | null;
+  proofAccount: string | null;
+  holdingsByAccount: Record<string, AccountHoldings> | undefined;
+  walletNfts: NonFungibleHolding[];
+  availableNfts: NonFungibleHolding[];
+  sourceAccount: string | null;
   depositAccount: string | null;
 }
 
-function buildCallManifest(
-  blueprint: ComponentBlueprint,
-  fn: BlueprintFunction,
-  args: string[],
-  options: ExecutionOptions,
-): string {
-  const argLines = args.map((arg) => `    ${arg}`).join('\n');
-  const call =
-    fn.receiver === 'function'
-      ? `
-CALL_FUNCTION
-    Address("${blueprint.packageAddress}")
-    "${blueprint.blueprintName}"
-    "${fn.name}"${argLines ? `\n${argLines}` : ''}
-;
-`
-      : `
-CALL_METHOD
-    Address("${blueprint.componentAddress}")
-    "${fn.name}"${argLines ? `\n${argLines}` : ''}
-;
-`;
-
-  const proofPart = options.proof ? buildBadgeProofManifest([options.proof]) : '';
-  const depositPart = options.depositAccount
-    ? `
-CALL_METHOD
-    Address("${options.depositAccount}")
-    "deposit_batch"
-    Expression("ENTIRE_WORKTOP")
-;
-`
-    : '';
-  return proofPart + call + depositPart;
+function mergeNftCollections(a: NonFungibleHolding[], b: NonFungibleHolding[]): NonFungibleHolding[] {
+  const byResource = new Map<string, NonFungibleHolding>();
+  for (const col of [...a, ...b]) {
+    if (col.ids.length === 0) continue;
+    const existing = byResource.get(col.resourceAddress);
+    if (existing) {
+      existing.ids = [...new Set([...existing.ids, ...col.ids])];
+      if (!existing.name && col.name) existing.name = col.name;
+    } else {
+      byResource.set(col.resourceAddress, { ...col, ids: [...col.ids] });
+    }
+  }
+  return [...byResource.values()];
 }
 
 /* ─── Receiver chip ───────────────────────────────────────────────────────── */
@@ -118,18 +110,42 @@ interface MethodCardProps {
 
 function MethodCard({ t, blueprint, fn, options, onExecute, isSending, isActive }: MethodCardProps) {
   const labels = t.componentPanel;
-  const [argValues, setArgValues] = useState<string[]>([]);
+  const [argValues, setArgValues] = useState<ArgValue[]>(() =>
+    (fn.inputs ?? []).map((input) =>
+      defaultArgValue(input.schema ?? schemaFromTypeHint(input.typeHint)),
+    ),
+  );
+  const [rawMode, setRawMode] = useState(false);
   const [rawArgs, setRawArgs] = useState('');
   const [showManifest, setShowManifest] = useState(false);
   const preview = useTransactionPreview();
 
   const isReserved = RESERVED_METHODS.has(fn.name);
-  const resolvedArgs =
-    fn.inputs !== null
-      ? fn.inputs.map((_, index) => (argValues[index] ?? '').trim())
-      : rawArgs.split('\n').map((line) => line.trim()).filter(Boolean);
-  const argsComplete = fn.inputs === null || resolvedArgs.every((arg) => arg.length > 0);
-  const manifest = buildCallManifest(blueprint, fn, resolvedArgs.filter(Boolean), options);
+  const requiredBadges = resolveMethodRequiredBadges(fn.allowedRoles, blueprint.roles);
+  const badgeMatch = findMatchingBadgeProofs(
+    requiredBadges,
+    options.holdingsByAccount,
+    options.proofAccount,
+  );
+  const { manifest, complete: argsComplete } = buildComponentCallManifest({
+    blueprint,
+    fn,
+    inputs: fn.inputs,
+    values: argValues,
+    rawMode,
+    rawArgs,
+    options: {
+      proof: options.proof,
+      proofs: badgeMatch.matched,
+      sourceAccount: options.sourceAccount,
+      depositAccount: options.depositAccount,
+    },
+  });
+
+  const formatBadge = (b: { resourceAddress: string; nonFungibleId?: string }) =>
+    b.nonFungibleId
+      ? `${truncateAddress(b.resourceAddress, 8, 5)}:${b.nonFungibleId}`
+      : truncateAddress(b.resourceAddress, 8, 5);
 
   return (
     <div
@@ -142,9 +158,35 @@ function MethodCard({ t, blueprint, fn, options, onExecute, isSending, isActive 
           {fn.name}
         </code>
         <ReceiverChip receiver={fn.receiver} t={labels} />
+        {fn.allowedRoles && fn.allowedRoles.length > 0 && (
+          <span
+            className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md border"
+            title={labels.roleProtectedHint}
+            style={{
+              color: 'rgb(217,119,6)',
+              borderColor: 'rgba(217,119,6,0.35)',
+              background: 'rgba(217,119,6,0.08)',
+            }}
+          >
+            <Lock className="size-3" />
+            {fn.allowedRoles.join(', ')}
+          </span>
+        )}
         <div className="flex-1" />
         {!isReserved && (
           <>
+            {fn.inputs !== null && fn.inputs.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setRawMode((prev) => !prev)}
+                title={labels.advancedModeHint}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold transition-colors hover:text-[var(--color-accent)] cursor-pointer"
+                style={{ color: rawMode ? 'var(--color-primary)' : 'var(--color-text-muted)' }}
+              >
+                <Code2 className="size-3" />
+                {rawMode ? labels.simpleMode : labels.advancedMode}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setShowManifest((prev) => !prev)}
@@ -190,37 +232,48 @@ function MethodCard({ t, blueprint, fn, options, onExecute, isSending, isActive 
         )}
       </div>
 
-      {!isReserved && fn.inputs !== null && fn.inputs.length > 0 && (
+      {!isReserved && fn.inputs !== null && fn.inputs.length > 0 && !rawMode && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {fn.inputs.map((input, index) => (
-            <TextField
-              key={input.name}
-              label={input.name}
-              value={argValues[index] ?? ''}
-              onChange={(value) =>
-                setArgValues((prev) => {
-                  const next = [...prev];
-                  next[index] = value;
-                  return next;
-                })
-              }
-              placeholder={typeHintExample(input.typeHint)}
-              // The type name alone means nothing to most people: say what the
-              // value IS, in words, and let the placeholder show the shape.
-              hint={labels.argHint
-                .replace('{type}', input.typeHint)
-                .replace(
-                  '{help}',
-                  (labels.argTypes as Record<string, string>)[input.typeHint] ??
-                    labels.argTypes.other,
-                )}
-              disabled={isSending}
-            />
-          ))}
+          {fn.inputs.map((input, index) => {
+            const schema = input.schema ?? schemaFromTypeHint(input.typeHint);
+            const siblingResource = fn.inputs
+              ?.map((other, oIdx) => {
+                if (oIdx === index) return '';
+                const otherSchema = other.schema ?? schemaFromTypeHint(other.typeHint);
+                if (otherSchema.kind !== 'address') return '';
+                const rawVal = argValues[oIdx];
+                if (typeof rawVal !== 'string') return '';
+                const trimmed = rawVal.trim().replace(/^Address\("(.*)"\)$/, '$1');
+                return trimmed.startsWith('resource_') ? trimmed : '';
+              })
+              .find(Boolean);
+            return (
+              <div key={input.name} className={isWideArgField(schema) ? 'sm:col-span-2' : undefined}>
+                <ComponentArgInput
+                  label={input.name}
+                  schema={schema}
+                  value={argValues[index] ?? defaultArgValue(schema)}
+                  onChange={(value) =>
+                    setArgValues((prev) => {
+                      const next = [...prev];
+                      next[index] = value;
+                      return next;
+                    })
+                  }
+                  sourceAccount={options.sourceAccount}
+                  labels={labels}
+                  walletNfts={options.walletNfts}
+                  availableNfts={options.availableNfts}
+                  suggestedResource={siblingResource}
+                  disabled={isSending}
+                />
+              </div>
+            );
+          })}
         </div>
       )}
 
-      {!isReserved && fn.inputs === null && (
+      {!isReserved && (fn.inputs === null || rawMode) && (
         <TextAreaField
           label={labels.rawArgs}
           hint={labels.rawArgsHint}
@@ -233,6 +286,48 @@ function MethodCard({ t, blueprint, fn, options, onExecute, isSending, isActive 
       )}
 
       {!isReserved && showManifest && <ManifestCode code={manifest} />}
+      {!isReserved && requiredBadges.length > 0 && (
+        <div
+          className="flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-xs"
+          style={
+            badgeMatch.missing.length === 0 || options.proof
+              ? {
+                  background: 'rgba(16,185,129,0.08)',
+                  borderColor: 'rgba(16,185,129,0.28)',
+                  color: 'rgb(16,185,129)',
+                }
+              : {
+                  background: 'rgba(245,158,11,0.08)',
+                  borderColor: 'rgba(245,158,11,0.3)',
+                  color: 'rgb(217,119,6)',
+                }
+          }
+        >
+          {badgeMatch.missing.length === 0 || options.proof ? (
+            <>
+              <CheckCircle2 className="size-3.5 shrink-0" />
+              <span>
+                {badgeMatch.matched.length > 0
+                  ? labels.badgeAutoAttached.replace(
+                      '{badges}',
+                      badgeMatch.matched.map(formatBadge).join(', '),
+                    )
+                  : labels.badgeManualAttached}
+              </span>
+            </>
+          ) : (
+            <>
+              <AlertTriangle className="size-3.5 shrink-0" />
+              <span>
+                {labels.badgeMissing.replace(
+                  '{badges}',
+                  badgeMatch.missing.map(formatBadge).join(', '),
+                )}
+              </span>
+            </>
+          )}
+        </div>
+      )}
       {!isReserved && <SimulateResultCard t={t.simulate} preview={preview.preview} error={preview.error} onClose={preview.reset} />}
     </div>
   );
@@ -243,7 +338,7 @@ function MethodCard({ t, blueprint, fn, options, onExecute, isSending, isActive 
 export default function ComponentPanelTool({ t }: ConsoleToolProps) {
   const common = t.common;
   const labels = t.componentPanel;
-  const { isLoading: walletLoading, accounts } = useRadixWallet();
+  const { isLoading: walletLoading, accounts, activeNetwork } = useRadixWallet();
 
   // `?component=…` (the component info card links here) opens with it loaded.
   const [linked] = useConsoleQueryState(() => consoleQueryParam('component') ?? '', '');
@@ -253,17 +348,31 @@ export default function ComponentPanelTool({ t }: ConsoleToolProps) {
   const loadedAddress = chosenAddress ?? (linked || null);
   const { data: blueprint, isFetching, isError } = useComponentBlueprint(loadedAddress);
 
+  const expectedPrefix = activeNetwork === 'stokenet' ? 'account_tdx_2_' : 'account_rdx';
+  const networkAccountAddresses = accounts
+    .filter((a) => a.address.startsWith(expectedPrefix))
+    .map((a) => a.address);
+
   const [proofAccount, setProofAccount] = useState<string | null>(null);
   const [proof, setProof] = useState<BadgeProofSelection | null>(null);
-  const { data: proofHoldings } = useAccountResources(proofAccount);
+  const { data: allHoldings } = useAccountResources(networkAccountAddresses);
+  const proofHoldings = proofAccount ? allHoldings?.byAccount?.[proofAccount] : undefined;
   const [depositEnabled, setDepositEnabled] = useState(true);
   const [depositAccount, setDepositAccount] = useState<string | null>(accounts[0]?.address ?? null);
 
   const { sendTransaction, isSending, result, error, reset } = useConsoleTransaction();
   const [activeMethod, setActiveMethod] = useState<string | null>(null);
 
+  const walletNfts = allHoldings?.nonFungibles ?? [];
+  const availableNfts = mergeNftCollections(blueprint?.heldNonFungibles ?? [], walletNfts);
+
   const options: ExecutionOptions = {
     proof,
+    proofAccount,
+    holdingsByAccount: allHoldings?.byAccount,
+    walletNfts,
+    availableNfts,
+    sourceAccount: depositAccount ?? proofAccount ?? networkAccountAddresses[0] ?? null,
     depositAccount: depositEnabled ? depositAccount : null,
   };
 
@@ -333,43 +442,66 @@ export default function ComponentPanelTool({ t }: ConsoleToolProps) {
                 <ToolSection
                   title={labels.stateTitle}
                   hint={labels.stateHint}
+                  className="min-w-0 overflow-hidden"
                 >
-                  <div className="space-y-1.5">
-                    {blueprint.stateFields.map((field) => (
-                      <div key={field.name} className="flex flex-wrap items-baseline gap-x-2 text-xs">
-                        <Database className="size-3 shrink-0 self-center" style={{ color: 'var(--color-text-muted)' }} />
-                        <code className="font-bold" style={{ color: 'var(--color-text-main)' }}>{field.name}</code>
-                        <span style={{ color: 'var(--color-text-muted)' }}>{field.typeName}</span>
-                        {field.value && (
-                          <code
-                            className="truncate max-w-full"
-                            title={field.value}
-                            style={{ color: 'var(--color-primary)' }}
-                          >
-                            {field.value.length > 40 ? `${field.value.slice(0, 40)}…` : field.value}
-                          </code>
-                        )}
-                      </div>
-                    ))}
+                  <div className="space-y-1.5 min-w-0">
+                    {blueprint.stateFields.map((field) => {
+                      const trimmedValue = field.value.trim();
+                      const isAddress = trimmedValue.length > 0 && isRadixAddress(trimmedValue);
+                      return (
+                        <div key={field.name} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs min-w-0">
+                          <Database className="size-3 shrink-0" style={{ color: 'var(--color-text-muted)' }} />
+                          <code className="font-bold break-all" style={{ color: 'var(--color-text-main)' }}>{field.name}</code>
+                          <span className="break-all" style={{ color: 'var(--color-text-muted)' }}>{field.typeName}</span>
+                          {trimmedValue && (
+                            isAddress ? (
+                              <span className="inline-flex items-center gap-1 max-w-full min-w-0">
+                                <code
+                                  className="truncate min-w-0"
+                                  title={trimmedValue}
+                                  style={{ color: 'var(--color-primary)' }}
+                                >
+                                  {truncateStateAddress(trimmedValue)}
+                                </code>
+                                <CopyButton value={trimmedValue} size="xs" variant="minimal" />
+                                <SaveToAddressBookButton address={trimmedValue} name={field.name} size="xs" />
+                              </span>
+                            ) : (
+                              <code
+                                className="truncate max-w-full min-w-0"
+                                title={field.value}
+                                style={{ color: 'var(--color-primary)' }}
+                              >
+                                {field.value.length > 40 ? `${field.value.slice(0, 40)}…` : field.value}
+                              </code>
+                            )
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </ToolSection>
               )}
               {blueprint.roles && (
-                <ToolSection title={labels.rolesTitle} hint={labels.rolesHint}>
-                  <div className="space-y-1.5 text-xs">
-                    <div className="flex items-center gap-2">
-                      <ShieldCheck className="size-3 shrink-0" style={{ color: 'var(--color-primary)' }} />
-                      <code className="font-bold" style={{ color: 'var(--color-text-main)' }}>owner</code>
-                      <span style={{ color: 'var(--color-text-muted)' }}>{blueprint.roles.owner}</span>
+                <ToolSection title={labels.rolesTitle} hint={labels.rolesHint} className="min-w-0 overflow-hidden">
+                  <div className="space-y-1.5 text-xs min-w-0">
+                    <div className="flex items-start gap-2 min-w-0">
+                      <ShieldCheck className="size-3 shrink-0 mt-0.5" style={{ color: 'var(--color-primary)' }} />
+                      <div className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
+                        <code className="font-bold mr-2" style={{ color: 'var(--color-text-main)' }}>owner</code>
+                        <span style={{ color: 'var(--color-text-muted)' }}>{blueprint.roles.owner}</span>
+                      </div>
                     </div>
                     {blueprint.roles.entries.map((entry, index) => (
-                      <div key={index} className="flex items-center gap-2">
-                        <ShieldCheck className="size-3 shrink-0" style={{ color: 'var(--color-text-muted)' }} />
-                        <code style={{ color: 'var(--color-text-main)' }}>
-                          {entry.module !== 'Main' ? `${entry.module}: ` : ''}
-                          {entry.name}
-                        </code>
-                        <span style={{ color: 'var(--color-text-muted)' }}>{entry.rule}</span>
+                      <div key={`${entry.module}:${entry.name}:${index}`} className="flex items-start gap-2 min-w-0">
+                        <ShieldCheck className="size-3 shrink-0 mt-0.5" style={{ color: 'var(--color-text-muted)' }} />
+                        <div className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
+                          <code className="mr-2" style={{ color: 'var(--color-text-main)' }}>
+                            {entry.module !== 'Main' ? `${entry.module}: ` : ''}
+                            {entry.name}
+                          </code>
+                          <span style={{ color: 'var(--color-text-muted)' }}>{entry.rule}</span>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -454,4 +586,18 @@ export default function ComponentPanelTool({ t }: ConsoleToolProps) {
       <TxResultBanner t={common} result={result} error={error} onReset={reset} />
     </div>
   );
+}
+
+/* ─── State address helpers ────────────────────────────────────────────────── */
+
+const RADIX_ADDRESS_RE = /^[a-z]+(?:_[a-z]+)*_(?:rdx|tdx_\d+_|sim)1[0-9a-z]{20,}$/i;
+
+function isRadixAddress(value: string): boolean {
+  return RADIX_ADDRESS_RE.test(value.trim());
+}
+
+function truncateStateAddress(address: string): string {
+  const sepIndex = address.search(/_(?:rdx|tdx_\d+_|sim)1/i);
+  const prefixEnd = sepIndex >= 0 ? address.indexOf('1', sepIndex) + 1 : 14;
+  return truncateAddress(address, Math.max(22, prefixEnd + 10), 12);
 }

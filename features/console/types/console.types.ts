@@ -12,6 +12,7 @@ export const CONSOLE_TOOL_SLUGS = [
   'account-deposits',
   'account-migrate',
   'account-cleanup',
+  'nft-recovery',
   'atomic-swap',
   'pool-info',
   'pool-create',

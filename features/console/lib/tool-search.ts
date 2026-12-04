@@ -82,6 +82,7 @@ export const TOOL_SEARCH_KEYWORDS: Record<ConsoleToolSlug, string> = {
   'account-deposits': 'account deposits depositos de la cuenta whitelist allow deny terceros third party',
   'account-migrate': 'migrate account migrar cuenta transferir todo move assets mover fondos',
   'account-cleanup': 'account cleanup spam dust cleaner limpiador de spam y dust basura polvo burn quemar scam',
+  'nft-recovery': 'recover recovery recuperar recuperacion trove troove outpost radland xrdegen warpie dropverse nft marketplace contract contrato unlist deslistar escrow barter lemonex key llave badge',
   'atomic-swap': 'atomic swap intercambio p2p atomico otc trade escrow trueque',
   'pool-info': 'pool information informacion del pool liquidez reservas precios lp',
   'pool-create': 'create pool crear pool liquidez two resource multi recurso',

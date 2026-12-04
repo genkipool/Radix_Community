@@ -59,6 +59,14 @@ Generic JSON client config:
    - **Cancelling in a web page leaves the request pending in the browser extension** (radixdlt/radix-dapp-toolkit#327): with dApp Toolkit 2.3.0, `rdt.disconnect()` (and any dApp cancel built on it) does not tell the Radix Connector extension, so its pending card stays and the wallet can still show the request; the cancel of the toolkit's connect button does. This site's cancel buttons go through that one. On another dApp, tell the user to cancel it from the card in the extension, or to answer it on the phone.
    - **A link removed in the wallet** (Settings → Linked Connectors) is forgotten at once by connectors ≥ 0.9.3; older ones keep trying it until restarted. If the user removed the link, pair again with `pair_wallet`.
 
+11. **Account migration, spam cleanup & P2P atomic swaps (V1 & V2 Subintents)**:
+   - **Account migration (`prepare_account_migrate`)**: automatically inspects resource roles and skips non-withdrawable soulbound/locked resources (`withdrawer !== AllowAll`), uses exact 18-decimal `Big` arithmetic so full-balance withdrawals never fail with `InsufficientBalance`, and splits large accounts into safe batches. Always keep an `xrdReserve` (default 5 XRD) unless draining completely.
+   - **Spam & dust cleanup (`prepare_account_cleanup`)**: inspects both `withdrawer` and `burner` roles — burnable tokens (`burner === AllowAll`) are destroyed via `BURN_RESOURCE`; non-burnable spam is routed to a burn/trash account, and optional `denyDeposits: true` adds `set_resource_preference(..., Disallow)` to block future spam of that resource.
+   - **Legacy marketplace & contract asset recovery (`scan_recoverable_nfts` → `prepare_nft_recovery`)**: scans Mainnet (Trove Pro / Outpost, Trove Marketplace Barter, RadLand, XRDegen, Warpie Dropverse) and Stokenet (dynamic OpenTrader / Barter discovery) with **0% platform fee** (no `lock_fee`). Network is auto-detected from `account_rdx1…` / `account_tdx_2_1…`, and Trove Pro (`cancel_royal_listing`) returns NFTs directly to the Outpost hub's original `my_account` (warn the user if it differs from the key-holding account).
+   - **P2P Atomic Swap (`prepare_atomic_swap`)**: supports multi-resource swaps (fungibles + NFTs) in two modes:
+     - **Direct V1**: both accounts sign the same transaction manifest (ideal for swapping between your own accounts or co-signing in one wallet).
+     - **Subintent V2 (Pre-Authorization)**: trustless OTC swap between two different people. Never put `lock_fee` inside a Subintent (the wallet rejects reserved instructions). A Subintent must explicitly pass withdrawn assets to the parent via `TAKE_FROM_WORKTOP ... Bucket(...)` + `YIELD_TO_PARENT Bucket(...)` (a bare `YIELD_TO_PARENT;` passes nothing). In the root V2 transaction, reference child intents with `USE_CHILD NamedIntent("...") Intent("subtxid_...")`, and never lock fees on a newly created virtual account's vault (`LockUnmodifiedBaseOnNewSubstate` — on Stokenet, the faucet `component_tdx_2_1cptxxxxxxxxxfaucetxxxxxxxxx000527798379xxxxxxxxxyulkzl` can pay the root fee). The web console at `https://radix-community.genkipool.com/en/console/atomic-swap` settles V2 swaps in 1 click client-side via WASM.
+
 ## Output format
 
 Every tool returns pre-formatted plain text (banner, aligned key/value rows,
@@ -93,13 +101,20 @@ read as-is — quote it or summarise it for the user, do not re-parse it as data
 - *"Pay these 300 people from a spreadsheet"* → `build_bulk_send_manifests {"account": "account_…", "recipients": <csv>}` → sign each batch in order. Console: https://radix-community.genkipool.com/en/console/bulk-send.
 - *"Which validator should I stake with?"* → `list_validators` → compare fee/uptime/APY → staking page https://radix-community.genkipool.com/en/console/staking.
 - *"What is this manifest going to do?"* → `explain_manifest` (plain-language steps) + `preview_transaction` (fees, balance changes).
-- *"Is account_rdx1… my old Olympia account? / What was its Olympia address?"* → `find_olympia_address {"babylonAddress": "account_rdx1…"}` (only once the account has signed a Babylon withdrawal) → `convert_olympia_address` on the rdx1… it returns for the wallet-import QR. The other way round (rdx1… → account_…) is `convert_olympia_address` alone, offline.
+- *"Is account_rdx1… my old Olympia account? / What was its Olympia address?"* → `olympia_from_babylon {"babylonAddress": "account_rdx1…"}` (from the Olympia archive: works for every migrated account, signed on Babylon or not; also resource_rdx1… → the Olympia token and validator_rdx1… → the Olympia validator with the same node key) → `convert_olympia_address` on the rdx1… for the wallet-import QR. `find_olympia_address` does the same from the account's Babylon signatures only. The other way round (rdx1… → account_…) is `convert_olympia_address` alone, offline.
+- *"Anything about Radix Olympia (the mainnet before Babylon, July 2021 – 28 Sept 2023)"* → start with `olympia_lookup {"value": "<rdx1… | rv1… | <symbol>_rr1… | 64-hex tx id | account_/resource_/validator_rdx1…>"}`, then the specific tool: `olympia_get_account` (final balances, stakes, activity, rewards) · `olympia_get_account_at {day | stateVersion}` (balances and stakes at any past point, as the official Olympia Gateway) · `olympia_get_account_transactions` (paged history) · `olympia_get_account_funds_flow` · `olympia_get_account_rewards {year}` · `olympia_get_transaction {id, raw?}` · `olympia_list_transactions_by_date {from, to?}` · `olympia_list_validators {search?}` · `olympia_get_validator` (stake, share, uptime, delegators, monthly staking activity) · `olympia_get_validator_delegators {offset}` · `olympia_get_validator_rewards {year}` · `olympia_get_token {holders}`. All read the community archive, read-only.
 - *"What's the XRD price / network status?"* → `get_xrd_price`, `get_network_status`.
 - *"Log me in / prove who I am"* → the local connector's `request_login {network, dapp_definition, origin}` (the persona signs; add `accounts: {quantity: 1, with_proof: true}` to prove an account in the same approval) → then `request_ownership_proof {identity_address, accounts}` whenever exact accounts must be proven again.
 - *"A request never showed on my phone / nothing gets through"* → `pending_requests` → `check_wallet_connection` → `connector_log`; answer or force-close the wallet, then `await_response` or `cancel_request`. Never resend a request whose failure says `retry_safe: NO` If the log shows it never got a turn or a channel, look for other connector processes on the machine (an older version, or a session started before an update) and update/restart them.
 - *"What are my accounts / show my balances"* (this server is stateless — it has no "connected wallet") → the local connector's `request_accounts` (no signature) to get the address(es) → `get_account_balances` for the chosen one.
 - *"Who holds token X? What NFTs exist in collection Y?"* → `get_resource_holders` (`all: true` for every holder), `get_nft_data`.
 - *"What methods does component_rdx1… expose? What's in its state?"* → `get_component_blueprint`, `get_component_state`, `get_key_value_store`.
+- *"What is this LSU worth in XRD? Which validator backs it?"* → `inspect_lsu {"lsuResource": "resource_…", "amount": "100"}`. Console: https://radix-community.genkipool.com/en/console/lsu-info.
+- *"What would XRD be worth with Solana's or Ethereum's market cap?"* → `compare_crypto_marketcap {"base": "radix", "target": "solana", "amount": "10000"}`. Console: https://radix-community.genkipool.com/en/console/crypto-compare.
+- *"Migrate all my tokens and NFTs from account A to account B"* → `prepare_account_migrate {"fromAccount": "account_…", "toAccount": "account_…", "xrdReserve": "5"}` → `validate_transaction_manifest` → `preview_transaction` → sign each batch in order. Console: https://radix-community.genkipool.com/en/console/account-migrate.
+- *"Clean up spam tokens / burn dust from my account and block future deposits"* → `prepare_account_cleanup {"account": "account_…", "resources": ["resource_…"], "denyDeposits": true}` → `validate_transaction_manifest` → `preview_transaction` → sign. Console: https://radix-community.genkipool.com/en/console/account-cleanup.
+- *"Recover NFTs/assets stuck/listed on Trove, Trove Pro (Outpost), RadLand, XRDegen or Warpie Dropverse"* → `scan_recoverable_nfts {"account": "account_…"}` → `prepare_nft_recovery {"account": "account_…"}` → `validate_transaction_manifest` → sign on Mainnet or Stokenet (0% extra fee). Console: https://radix-community.genkipool.com/en/console/nft-recovery.
+- *"Swap 100 XRD for 500 HUG (or an NFT) atomically P2P"* → `prepare_atomic_swap {"mode": "direct" | "subintent", "makerAccount": "account_…", "takerAccount": "account_…", "offer": {…}, "want": {…}}` → `validate_transaction_manifest` → `preview_transaction` → sign (`send_transaction` for Direct V1, or `request_pre_authorization` for Subintent V2). Console: https://radix-community.genkipool.com/en/console/atomic-swap.
 
 # Tool reference
 
@@ -110,6 +125,15 @@ read as-is — quote it or summarise it for the user, do not re-parse it as data
 Map of the Radix Community web: every section with its URL and what it offers. Call it first when you need to know where something lives on the site.
 
 - `locale` ("en" | "es"; required, default: "en") — Language of the descriptions and generated URLs: "en" or "es"
+
+### `compare_crypto_marketcap` — Compare Crypto Market Cap
+
+Compares two cryptocurrencies by market cap (or FDV) and calculates the projected price of the base coin (e.g. Radix XRD) if it reached the market cap of the target coin (e.g. Bitcoin BTC).
+
+- `baseCoin` (string; required, default: "radix") — Base coin id, symbol, or name (default: radix)
+- `targetCoin` (string; required, default: "bitcoin") — Target coin id, symbol, or name (default: bitcoin)
+- `mode` ("mcap" | "fdv"; required, default: "mcap") —
+- `amount` (number; optional) — Optional holding amount of baseCoin to project portfolio value
 
 ## Documentation & knowledge
 
@@ -227,7 +251,165 @@ Callable interface of a component or package blueprint: every function/method wi
 - `blueprintName` (string; optional) — Blueprint name inside a package. Ignored for component addresses.
 - `network` ("mainnet" | "stokenet"; required, default: "mainnet") — Radix network: "mainnet" (production) or "stokenet" (testnet)
 
+### `olympia_lookup` — Look up anything on Olympia
+
+Identifies any Radix Olympia identifier and returns its essentials: an account (rdx1…), a validator (rv1…), a token rri (<symbol>_rr1…), a transaction id (64 hex), or a Babylon account_/resource_/validator_ address (answered for the Olympia account, token or validator it comes from). Olympia was the Radix mainnet from July 2021 to 28 September 2023; data comes from the community archive. Start here, then use the specific olympia_* tool it points to.
+
+- `value` (string; required) — Any Olympia identifier, or a Babylon account_/resource_/validator_ address
+
+### `olympia_get_account` — Get an Olympia account
+
+An Olympia account as Olympia ended: its Babylon successor and public key, XRD (liquid, staked, unstaking), every token balance, its stakes per validator, activity (tx count, first and last transaction, fees paid) and lifetime staking rewards. Accepts the rdx1… address or the account_rdx1… it became. Read-only.
+
+- `address` (string; required) — Olympia account address (rdx1…) or the Babylon account it became (account_rdx1…)
+
+### `olympia_get_account_at` — Get an Olympia account at a past date
+
+What an Olympia account held at one point of Olympia, not only at its end: liquid XRD, every token balance and its stakes per validator (staked, pending stake, unstaking), valued as the official Olympia Gateway values them at that state version. Give a UTC day (read at its last state version) or an exact state version. Accepts the rdx1… address or the account_rdx1… it became. Read-only.
+
+- `address` (string; required) — Olympia account address (rdx1…) or the Babylon account it became (account_rdx1…)
+- `day` (string; optional) — UTC day of Olympia, YYYY-MM-DD (2021-07-26 to 2023-09-28); read at its last state version
+- `stateVersion` (integer; optional) — Exact Olympia state version, instead of a day
+
+### `olympia_get_account_transactions` — List an Olympia account’s transactions
+
+An Olympia account’s transactions, newest first, with its own actions and balance changes in each. Paginated: pass the returned nextCursor as `before` for the next page. Read-only.
+
+- `address` (string; required) — Olympia account address (rdx1…) or the Babylon account it became (account_rdx1…)
+- `limit` (integer; required, default: 20) — Transactions per page (1-50)
+- `before` (string; optional) — nextCursor of the previous page (a state version)
+
+### `olympia_get_account_funds_flow` — Get an Olympia account’s funds flow
+
+Where an Olympia account’s XRD came from and went: its counterparties over its latest 5,000 movements, with XRD received from and sent to each and the transactions they shared. Read-only.
+
+- `address` (string; required) — Olympia account address (rdx1…) or the Babylon account it became (account_rdx1…)
+- `limit` (integer; required, default: 25) — Counterparties to list
+
+### `olympia_get_account_rewards` — Get an Olympia account’s staking rewards
+
+An Olympia account’s staking rewards in one year, per day and validator: what it earned as a delegator and, if it owned a validator, the fee. Totals included. Read-only.
+
+- `address` (string; required) — Olympia account address (rdx1…) or the Babylon account it became (account_rdx1…)
+- `year` (integer; required) — Calendar year, 2021 to 2023
+
+### `olympia_get_transaction` — Get an Olympia transaction
+
+An Olympia transaction in full: date, epoch and round, fee and fee payer, message, every action (transfers, stakes, unstakes, token creation, mints, burns) and every balance change. Optionally the signed transaction in hex. Every transaction in the archive was committed successfully. Read-only.
+
+- `id` (string; required) — Olympia transaction id (64 hex characters)
+- `raw` (boolean; required, default: false) — Include the signed transaction payload in hex
+
+### `olympia_list_transactions_by_date` — List Olympia transactions in a date range
+
+Every Olympia transaction between two UTC days (inclusive), newest first, with actions and balance changes. Olympia ran from 2021-07-26 to 2023-09-28. Paginated: pass nextCursor as `before`. Read-only.
+
+- `from` (string; required) — UTC day, YYYY-MM-DD
+- `to` (string; optional) — Last UTC day, YYYY-MM-DD (default: same as from)
+- `limit` (integer; required, default: 20) — Transactions per page (1-50)
+- `before` (string; optional) — nextCursor of the previous page
+
+### `olympia_list_validators` — List Olympia validators
+
+Every Olympia validator (254) as Olympia ended, biggest stake first: name, address, XRD staked, share of all staked XRD and lifetime uptime (proposals completed out of all it was asked for). Read-only.
+
+- `limit` (integer; required, default: 50) — Validators to list
+- `search` (string; optional) — Only those whose name contains this text
+
+### `olympia_get_validator` — Get an Olympia validator
+
+An Olympia validator as Olympia ended: name, web, owner, node key, fee, registration and delegation, XRD staked and share of the network, owner stake, stake-unit factor, delegators, lifetime uptime and proposals, rewards paid out, the top delegators, its stake over time and its monthly staking activity (XRD staked and unstaked). Read-only.
+
+- `address` (string; required) — Olympia validator address (rv1…)
+
+### `olympia_get_validator_delegators` — List an Olympia validator’s delegators
+
+An Olympia validator’s delegators when Olympia ended, biggest stake first, with their share of its stake. Paginated with offset. Read-only.
+
+- `address` (string; required) — Olympia validator address (rv1…)
+- `offset` (integer; required, default: 0) — Delegators to skip
+- `limit` (integer; required, default: 50) — Delegators per page (1-100)
+
+### `olympia_get_validator_rewards` — Get an Olympia validator’s rewards
+
+An Olympia validator’s rewards in one year, per day: the owner’s fee, what its delegators earned and its total stake that day. Totals included. Read-only.
+
+- `address` (string; required) — Olympia validator address (rv1…)
+- `year` (integer; required) — Calendar year, 2021 to 2023
+
+### `olympia_get_token` — Get an Olympia token
+
+An Olympia token: name, symbol, description, web, icon, granularity, whether its supply was fixed or owner-controlled, owner, total supply, minted and burnt, holders count and the largest holders when Olympia ended, plus the Babylon resource it was migrated to. Accepts the rri or the Babylon resource_rdx1… address. Read-only.
+
+- `token` (string; required) — Olympia token rri (e.g. xrd_rr1qy5wfsfh) or the Babylon resource it was migrated to (resource_rdx1…)
+- `holders` (integer; required, default: 20) — Largest holders to list (0-100)
+
+### `olympia_from_babylon` — Find the Olympia past of a Babylon address
+
+What a Babylon address was on Olympia, from the archive’s own index (works for every migrated account, signed on Babylon or not): an account_rdx1… gives its Olympia account (rdx1…) and public key; a resource_rdx1… gives the Olympia token it was migrated from; a validator_rdx1… gives the Olympia validator that ran with the same node key. "found: false" means it has no Olympia past. Read-only.
+
+- `babylonAddress` (string; required) — Babylon mainnet address: account_rdx1…, resource_rdx1… or validator_rdx1…
+
+### `inspect_lsu` — Inspect Validator LSU
+
+Inspects a Radix validator Liquid Stake Unit (LSU) resource: owning validator, exact XRD/LSU exchange rate, fiat value, total staked XRD, pending unstake, locked owner stake, and optionally top holders.
+
+- `lsuAddress` (string; required) — LSU resource address (resource_rdx1… or resource_tdx_2_1…)
+- `network` ("mainnet" | "stokenet"; required, default: "mainnet") — Radix network: "mainnet" (production) or "stokenet" (testnet)
+- `includeHolders` (boolean; required, default: true) —
+
 ## Console (transactions & developer utilities)
+
+### `prepare_account_migrate` — Prepare Account Migration / Sweep
+
+Prepares batched Radix transaction manifests to migrate/sweep fungible tokens, LSUs, NFTs, and XRD (leaving a fee reserve) from one account to another. Excludes critical system owner badges by default unless includeCriticalBadges is true.
+
+- `fromAccount` (string; required) —
+- `toAccount` (string; required) —
+- `network` ("mainnet" | "stokenet"; required, default: "mainnet") — Radix network: "mainnet" (production) or "stokenet" (testnet)
+- `xrdReserve` (string; required, default: "2") —
+- `includeNfts` (boolean; required, default: true) —
+- `includeCriticalBadges` (boolean; required, default: false) —
+
+### `prepare_account_cleanup` — Prepare Account Spam Cleanup & Auto-Deny
+
+Prepares batched Radix transaction manifests to burn freely-burnable spam tokens/NFTs (or sweep non-burnable ones to an optional sinkAccount) and block future deposits via set_resource_preference(Disallowed). Protects XRD, validator LSUs, and system owner badges.
+
+- `account` (string; required) —
+- `resources` (array; required) —
+- `network` ("mainnet" | "stokenet"; required, default: "mainnet") — Radix network: "mainnet" (production) or "stokenet" (testnet)
+- `denyDeposits` (boolean; required, default: true) —
+- `sinkAccount` (string; optional) —
+
+### `prepare_atomic_swap` — Prepare P2P Atomic OTC Swap
+
+Prepares a trustless, zero-fee Radix P2P Atomic Swap manifest (single or multi-resource and single or multi-account on each side): either a Subintent V2 pre-authorization manifest for the Maker to sign and share, or a Direct V1 single-transaction atomic swap manifest between accounts.
+
+- `mode` ("subintent" | "direct"; required, default: "subintent") —
+- `makerAccount` (any; required) — Maker account address or array of Maker account addresses (primary first; received assets deposit to the first account).
+- `takerAccount` (any; optional) — Taker account address or array of Taker account addresses (required when mode is "direct").
+- `offer` (any; required) —
+- `want` (any; required) —
+- `byAccount` (object; optional) — Optional per-account holdings map for splitting withdrawals across multiple accounts (auto-queried from Gateway on mainnet/stokenet when omitted).
+
+### `scan_recoverable_nfts` — Scan Recoverable Contract Assets
+
+Scans Radix marketplace contracts on Mainnet (Trove Pro / Outpost, Trove Marketplace Barter, RadLand, XRDegen, Warpie Dropverse) and Stokenet (dynamic OpenTrader / Barter discovery) for listed NFTs, tokens, or unclaimed drop rewards/earnings. Charges 0% platform fee.
+
+- `account` (string; required) — Radix account address (account_rdx1… for Mainnet or account_tdx_2_1… for Stokenet)
+- `network` ("mainnet" | "stokenet"; optional) — Optional Radix network ("mainnet" or "stokenet"); auto-detected from account address when omitted
+- `markets` (array; optional) — Optional subset of marketplaces to scan (defaults to all supported on that network)
+
+### `prepare_nft_recovery` — Prepare Contract Asset Recovery Manifests
+
+Scans Radix marketplace contracts on Mainnet or Stokenet and builds safe batched transaction manifests (never emits lock_fee, 0% platform fee). When verify=true (default), dry-runs every batch via Gateway /transaction/preview and auto-splits oversized batches under 85M cost units.
+
+- `account` (string; required) — Radix account address (account_rdx1… for Mainnet or account_tdx_2_1… for Stokenet)
+- `network` ("mainnet" | "stokenet"; optional) — Optional Radix network ("mainnet" or "stokenet"); auto-detected from account address when omitted
+- `markets` (array; optional) — Optional subset of marketplaces to include
+- `resources` (array; optional) — Optional collection/resource address filter
+- `keys` (array; optional) — Optional specific item keys returned by scan_recoverable_nfts
+- `verify` (boolean; required, default: true) — Preview-verify every batch on Gateway and auto-split under 85M cost units (default true)
 
 ### `list_console_tools` — List console tools
 
@@ -553,6 +735,55 @@ Reads the on-ledger status of a Radix Seal signing request by its id (the first 
 - `requestId` (string; required) — Request id: the first invitation NFT global id, e.g. "resource_tdx_2_1...:#25#".
 - `network` ("mainnet" | "stokenet"; required, default: "mainnet") — Radix network: "mainnet" (production) or "stokenet" (testnet)
 - `docHash` (string; optional) — Optional document hash (blake2b-256, 64 hex chars) to confirm the request anchors the expected file.
+
+### `audit_seal_collection` — Audit a Radix Seal signing collection
+
+Read-only audit for any Radix Seal signing collection on Mainnet or Stokenet. Verifies collection integrity (standard marker, official brand, locked soulbound owner rule, burn denied, immutable evidentiary fields), reconstructs multi-party signature batches, cross-checks each required signer on-ledger, filters by date/type/status/hash/signer, and exports summary, CSV, or SHA-256 verifiable JSON.
+
+- `collection` (string; required) — Signing collection resource address (resource_rdx1… for mainnet or resource_tdx_2_1… for stokenet).
+- `network` ("mainnet" | "stokenet"; optional) — Optional Radix network; auto-detected from the collection prefix when omitted, or verified to match.
+- `fromDate` (string; optional) — Optional inclusive UTC start date (YYYY-MM-DD).
+- `toDate` (string; optional) — Optional inclusive UTC end date (YYYY-MM-DD).
+- `category` ("all" | "multi_request" | "solo_signature" | "cosign_signature" | "cipher"; required, default: "all") — Filter by operation type.
+- `status` ("all" | "complete" | "pending" | "recorded" | "anomaly"; required, default: "all") — Filter by compliance status.
+- `docHash` (string; optional) — Optional BLAKE2b-256 document hash (or prefix) to locate records for a file.
+- `signer` (string; optional) — Optional participating Radix account address to filter by.
+- `toId` (integer; optional) — Optional upper NFT integer id for paging older records (e.g. scannedFromId - 1).
+- `limit` (integer; optional) — Maximum number of NFTs to scan from the newest end (1–200).
+- `format` ("summary" | "csv_records" | "csv_signers" | "json"; required, default: "summary") — Output format: human-readable "summary", Excel-safe "csv_records" / "csv_signers", or SHA-256 verifiable "json".
+- `locale` ("en" | "es"; required, default: "en") — Language of the console links: "en" or "es"
+
+### `get_seal_account_state` — Inspect an account Radix Seal & signing collections
+
+Discovers the soulbound Radix Seal insignia NFTs and Seal-owned signing collections held by an account on Mainnet or Stokenet, including each collection supply and next free NFT id (`nextId`). Auto-detects the network from the account prefix.
+
+- `account` (string; required) — Radix account address (account_rdx1… or account_tdx_2_1…).
+- `network` ("mainnet" | "stokenet"; optional) — Optional Radix network; auto-detected from account prefix when omitted, or verified to match.
+- `sealResource` (string; optional) — Optional Radix Seal brand resource override (useful when testing a freshly deployed Mainnet or Stokenet Seal before env redeploy).
+- `collections` (array; optional) — Optional known signing collection addresses to inspect alongside vault holdings (needed for brand-new collections with 0 minted NFTs).
+
+### `build_seal_manifest` — Build a Radix Seal registry or signing manifest
+
+Builds and statically validates a ready-to-sign Radix transaction manifest for Radix Seal registry and signing operations: "deploy_brand" (one-time global Seal resource), "mint_seal" (self-mint soulbound Seal), "create_collection" (company/personal signing collection), "update_identity" (edit orgName/orgUrl/name/symbol/logo), "create_request" (multi-party document invitation batch), or "sign_document" (solo or co-signer signature NFT — automatically creates the signing collection inline with first signature #1# when the account holds a Seal but no collection yet, matching the Web UI). Enforces strict Mainnet/Stokenet address isolation and never adds lock_fee.
+
+- `operation` ("deploy_brand" | "mint_seal" | "create_collection" | "update_identity" | "create_request" | "sign_document"; required) — Which Radix Seal registry or signing operation to build.
+- `account` (string; optional) — Acting Radix account address (required for all operations except deploy_brand).
+- `network` ("mainnet" | "stokenet"; optional) — Target network ("mainnet" or "stokenet"); auto-detected from account/collection when omitted, or verified to match.
+- `sealResource` (string; optional) — Radix Seal brand resource address (defaults to NEXT_PUBLIC_RADIX_SEAL_MAINNET / _STOKENET).
+- `sealGlobalId` (string; optional) — Owner Seal NFT global id ("resource_…:{ruid}"). Auto-resolved from the account/collection when omitted.
+- `collection` (string; optional) — Signing collection address. Auto-resolved to the account active collection when omitted for create_request / sign_document.
+- `name` (string; optional) — Collection display name (create_collection / update_identity).
+- `symbol` (string; optional) — Short uppercase resource symbol, up to 5 chars.
+- `orgName` (string; optional) — Formal organisation/institution name (create_collection / update_identity).
+- `orgUrl` (string; optional) — Organisation website URL (create_collection / update_identity).
+- `logoUrl` (string; optional) — Logo / icon URL for the Seal or collection.
+- `adminBadge` (string; optional) — Optional admin badge resource/NFT global id for deploy_brand.
+- `customMetadata` (array; optional) — Optional custom metadata entries written at collection creation (e.g. department, tax_id).
+- `docHash` (string; optional) — BLAKE2b-256 document hash (64 lowercase hex chars) for create_request / sign_document.
+- `requiredSigners` (array; optional) — Required signer account addresses (same network!) for create_request.
+- `alsoSign` (boolean; required, default: true) — For create_request: whether the initiator also mints their own signature NFT in the same transaction.
+- `request` (string; optional) — For sign_document: optional request key ("resource_…:#firstId#") being answered; omit for solo signature.
+- `locale` ("en" | "es"; required, default: "en") — Language of the console links: "en" or "es"
 
 ### `setup_wallet_connector` — Set up local wallet signing
 

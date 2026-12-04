@@ -659,7 +659,8 @@ export const getComponentBlueprintTool = defineMcpTool({
             fn.inputs === null
               ? '(raw args)'
               : `(${fn.inputs.map((input) => `${input.name}: ${input.typeHint}`).join(', ')})`;
-          return `${fn.name}${args} — receiver: ${fn.receiver}`;
+          const roleTag = fn.allowedRoles?.length ? ` [roles: ${fn.allowedRoles.join(', ')}]` : '';
+          return `${fn.name}${args} — receiver: ${fn.receiver}${roleTag}`;
         }),
       )}`,
       cliNext([

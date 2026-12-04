@@ -1004,9 +1004,9 @@
               "selected": "buy_ticket"
             },
             {
-              "field": "Arguments (manifest syntax)",
+              "field": "Arguments",
               "type": "textarea",
-              "value": "Decimal(\"15.0\")"
+              "value": "15.0"
             },
             {
               "field": "Deposit returned resources",
@@ -1353,6 +1353,43 @@
             {
               "term": "Deny deposit rule (Disallowed)",
               "definition": "A native Radix account setting that rejects future third-party deposits of a specific resource."
+            }
+          ]
+        }
+      },
+      "nft-recovery": {
+        "title": "Recover Assets from Contracts",
+        "description": "Recover NFTs, tokens and unclaimed earnings left inside dormant marketplace contracts on Radix (Trove Pro, Trove Marketplace, RadLand, XRDegen and Warpie Dropverse) with 0% platform fee on Mainnet and Stokenet.",
+        "guide": {
+          "guideTitle": "Guide: Recover Assets from Contracts",
+          "guideDescription": "Older Radix NFT marketplaces such as Trove Pro (Outpost), Trove Marketplace (Barter), RadLand, XRDegen and Warpie Dropverse still hold user assets inside their on-ledger components even when their frontends go offline. Because your account holds the key NFT, membership card or creator badge, this tool inspects those contracts live on Mainnet or Stokenet and builds safe batched manifests to return your assets directly to your wallet with 0% platform fee.",
+          "guideSteps": [
+            "1. Pick one of your connected accounts or paste any account address on the active network — scanning starts automatically.",
+            "2. The scanner queries supported marketplace contracts and groups every recoverable NFT, token or XRD payout by collection.",
+            "3. Filter by marketplace or expand collections with 'Show NFTs' to pick exactly what you want to recover.",
+            "4. Optionally click 'Verify & auto-split batches' to dry-run every transaction against the Gateway and split oversized batches automatically.",
+            "5. Click 'Simulate' to inspect balance changes, then sign in your Radix Wallet."
+          ],
+          "fields": [
+            {
+              "label": "Account",
+              "description": "Any Radix account matching the active network (Mainnet account_rdx1… or Stokenet account_tdx_2_1…). Connected accounts can sign directly; external addresses can still be scanned and simulated.",
+              "example": "account_rdx1..."
+            },
+            {
+              "label": "Marketplace filter",
+              "description": "Supported protocols: Trove Pro (Outpost), Trove Marketplace (Barter), RadLand (Kaupa), XRDegen and Warpie Dropverse.",
+              "example": "Trove Pro (Outpost)"
+            }
+          ],
+          "glossary": [
+            {
+              "term": "Outpost Key (Trove Pro)",
+              "definition": "A soulbound/transferable key NFT pointing to your personal OpenTrader hub component. Calling cancel_royal_listing returns listed NFTs to the hub's original my_account."
+            },
+            {
+              "term": "0% platform fee",
+              "definition": "Unlike third-party recovery sites, this console charges zero extra XRD fee — you only pay the standard Radix network transaction fee."
             }
           ]
         }
@@ -4514,7 +4551,7 @@
       "infoBlueprint": "Blueprint",
       "infoPackage": "Package",
       "methods": "Public methods",
-      "methodsHint": "Methods act on this component instance. Fill in the arguments using manifest value syntax and execute with your wallet.",
+      "methodsHint": "Methods act on this component. Enter plain values (numbers, text, addresses, or tokens from your wallet) and the tool builds the manifest automatically.",
       "functions": "Blueprint functions",
       "functionsHint": "Functions belong to the package (not this instance) — they are typically used to instantiate new components.",
       "noMethods": "This blueprint does not expose public methods.",
@@ -4524,6 +4561,72 @@
       "receiver_mutMethod_hint": "Method that can modify the component state (&mut self).",
       "receiver_function": "Function",
       "receiver_function_hint": "Package-level function without access to this component instance.",
+      "simpleMode": "Simple mode",
+      "advancedMode": "Advanced mode",
+      "advancedModeHint": "Switch between guided fields and manual Radix manifest syntax",
+      "boolTrue": "Yes",
+      "boolFalse": "No",
+      "optionNone": "None",
+      "optionSome": "Set value",
+      "bucketModeFungible": "Token",
+      "bucketModeNft": "NFT",
+      "bucketResource": "Token / Resource",
+      "bucketAmount": "Amount",
+      "bucketNftIds": "NFT IDs",
+      "bucketNftIdsHint": "E.g. #1# or 1 (comma-separated for multiple)",
+      "bucketHint": "Automatically withdrawn from your selected account when simulating or executing.",
+      "proofHint": "Automatically creates a proof without spending your account's funds.",
+      "addItem": "Add item",
+      "removeItem": "Remove",
+      "emptyList": "Empty list",
+      "itemLabel": "Item #{n}",
+      "placeholderText": "Enter text...",
+      "placeholderNumber": "10",
+      "placeholderDecimal": "10.5",
+      "placeholderNftId": "#1#",
+      "placeholderAddress": "account_... or component_...",
+      "placeholderPackage": "package_...",
+      "placeholderComponent": "component_...",
+      "placeholderResource": "resource_...",
+      "placeholderBytes": "0a1b2c (hexadecimal)",
+      "placeholderRaw": "Value in manifest syntax",
+      "nfgidResource": "NFT collection",
+      "nfgidLocalId": "NFT ID",
+      "mapKey": "Key",
+      "mapValue": "Value",
+      "addEntry": "Add entry",
+      "accessRuleAllowAll": "Anyone",
+      "accessRuleDenyAll": "No one",
+      "accessRuleResource": "Token / Badge",
+      "accessRuleNonFungible": "Specific NFT",
+      "hintAccessRule": "Controls who is allowed (anyone, no one, a token, or a specific NFT).",
+      "hintBytes": "Even-length hexadecimal string (e.g. 0a1b2c).",
+      "hintNfgid": "Pick the NFT collection and specific ID (e.g. #1# or 1).",
+      "roleProtectedHint": "This method requires presenting a badge proof for the shown role.",
+      "badgeAutoAttached": "Required badge found in your wallet ({badges}): proof will be attached automatically.",
+      "badgeManualAttached": "Badge proof selected manually under Execution options.",
+      "badgeMissing": "Requires badge ({badges}). Not detected in your connected accounts (you can pick it manually in Execution options).",
+      "hintBool": "Choose Yes or No.",
+      "hintInt": "Whole number (e.g. 10).",
+      "hintIntRange": "Whole number between {min} and {max}.",
+      "hintDecimal": "Amount with decimals (e.g. 10.5).",
+      "hintString": "Plain text (no quotes needed).",
+      "hintAddress": "Paste an address or pick one with '+'.",
+      "hintNftId": "NFT ID (e.g. #1# or simply 1).",
+      "hintEnum": "Choose one of the available options.",
+      "hintOption": "Leave on None if this value is optional.",
+      "hintTuple": "Fill in each field in this group.",
+      "hintRaw": "Type {type}. Enter the value in Radix manifest syntax.",
+      "errors": {
+        "required": "This field is required.",
+        "invalid_int": "Enter a valid whole number.",
+        "out_of_range": "Number is outside the allowed range.",
+        "invalid_decimal": "Enter a valid amount (e.g. 10.5).",
+        "invalid_address": "Invalid Radix address.",
+        "invalid_nft_id": "Invalid NFT ID (e.g. #1# or 1).",
+        "invalid_hex": "Enter valid even-length hexadecimal (e.g. 0a1b).",
+        "account_required": "Connect or select a wallet account first."
+      },
       "argHint": "Type {type}. {help}",
       "argTypes": {
         "Bool": "True or false. Write true or false, without quotes.",
@@ -5866,6 +5969,7 @@
       "clearSearch": "Clear the search",
       "loading": "Loading the NFTs…",
       "empty": "This collection has no NFTs.",
+      "emptyWallet": "No NFTs found. Paste a collection address first.",
       "noMatch": "No id matches.",
       "more": "Only the first {count} are listed: type the id if it is missing.",
       "close": "Close"
@@ -6087,6 +6191,46 @@
         "confirmNonBurnableMessage": "You selected one or more resources that CANNOT be burned. If you specified a sink account they will be transferred there irreversibly, and if Deny is enabled your account will reject future deposits of these resources. Do you want to continue?",
         "confirmNonBurnableButton": "Confirm and sign",
         "confirmCancelButton": "Cancel"
+      },
+      "nftRecovery": {
+        "accountTitle": "Account to scan",
+        "accountHint": "Select a connected account or paste any address on the active network — scanning starts automatically.",
+        "lookupLabel": "Inspect another account",
+        "invalidAccount": "Enter a valid account address starting with {prefix}",
+        "connectOwnerAccount": "Connect the Radix Wallet that owns this account to sign (you can still Simulate and copy the manifest).",
+        "zeroFeeNotice": "0% platform fee: you only pay standard Radix network fees.",
+        "resultsTitle": "Recoverable assets for {account}",
+        "resultsTitleEmpty": "Recoverable assets",
+        "resultsHint": "Legacy contracts on Mainnet (Trove Pro, Trove Marketplace, RadLand, XRDegen, Warpie Dropverse) and Stokenet OpenTrader / Barter hubs are scanned live.",
+        "filterAll": "All markets",
+        "selectAll": "Select all",
+        "clearSelection": "Clear",
+        "scanning": "Scanning marketplace contracts on-ledger...",
+        "scanError": "Could not scan marketplaces: {error}",
+        "partialMarketError": "Some markets could not be read ({markets}). Other results are still shown.",
+        "nothingListed": "No listed NFTs, unclaimed drops or pending earnings found in these contracts.",
+        "nftCount": "{count} NFT(s)",
+        "showNfts": "Show NFTs",
+        "hideNfts": "Hide NFTs",
+        "showMoreNfts": "Show {count} more",
+        "loadingPreviews": "Loading NFT metadata...",
+        "summaryLine": "{nfts} NFT(s) selected across {txs} transaction(s)",
+        "earningsLabel": "of withdrawable earnings",
+        "verifyBatchesButton": "Verify & auto-split batches",
+        "warpieFeeNote": "Note: Warpie Dropverse deducts its own contract fee from drop earnings when withdrawn.",
+        "troveProRedirectNote": "Trove Pro returns listed NFTs to the account the Outpost hub was originally created with: {accounts}",
+        "skippedWarning": "{count} item(s) failed preview and were excluded from the verified batches:",
+        "sendButton": "Recover selected assets",
+        "needAccount": "Select or enter an account to scan.",
+        "needSelection": "Select at least one item to recover.",
+        "selectedBadge": "Selected",
+        "unselectedBadge": "Not selected",
+        "partialSelectedBadge": "Partial ({selected}/{total})",
+        "deselectAll": "Deselect all",
+        "verifyBatchesTitle": "Simulates each batch on the node to ensure it fits within Radix's compute limit (85M cost units), automatically splits oversized batches, and isolates any individually failing assets.",
+        "verifyingBatches": "Verifying & optimizing batches...",
+        "batchesVerified": "Batches verified",
+        "allItemsFailed": "None of the selected assets passed pre-verification."
       },
       "atomicSwap": {
         "tabCreate": "Create swap",
