@@ -86,7 +86,8 @@ export const DashboardToolbar = ({
                 cursor: undefined, limit: 15, address: undefined,
                 network: network as 'mainnet' | 'stokenet',
             }),
-            initialPageParam: undefined,
+            initialPageParam: undefined as string | undefined,
+            getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
             staleTime: 30_000,
         });
     };
@@ -121,7 +122,8 @@ export const DashboardToolbar = ({
                 queryFn: () => apiFetchTransactions({
                     cursor: undefined, limit: 15, address: undefined, network: net,
                 }),
-                initialPageParam: undefined,
+                initialPageParam: undefined as string | undefined,
+                getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
                 staleTime: 30_000,
             });
         }

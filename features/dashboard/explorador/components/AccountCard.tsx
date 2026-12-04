@@ -178,6 +178,7 @@ export const AccountCard = React.memo(function AccountCard({
                     network: network as 'mainnet' | 'stokenet'
                 }),
             initialPageParam: undefined as string | undefined,
+            getNextPageParam: (lastPage) => lastPage.nextCursor || undefined,
         });
     };
 
