@@ -8,6 +8,7 @@
 
 import { RadixEngineToolkit, SerializationMode } from '@radixdlt/radix-engine-toolkit';
 import {
+  extractMethodRoles,
   parseSchema,
   resolveBlueprintFunctions,
   type ParsedSchema,
@@ -22,6 +23,7 @@ interface BlueprintsPage {
     name?: string;
     version?: string;
     definition?: { interface?: { functions?: Record<string, never> } };
+    auth_template?: unknown;
   }>;
 }
 
@@ -86,7 +88,11 @@ export async function fetchBlueprintInterface(
   return {
     blueprintName: blueprint.name ?? '',
     version: blueprint.version ?? null,
-    functions: resolveBlueprintFunctions(functions, schemasByHash),
+    functions: resolveBlueprintFunctions(
+      functions,
+      schemasByHash,
+      extractMethodRoles(blueprint.auth_template),
+    ),
     availableBlueprints,
   };
 }

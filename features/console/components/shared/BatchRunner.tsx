@@ -40,6 +40,10 @@ interface BatchRunnerProps {
   leading?: ReactNode;
   /** Called when a batch commits, with what the wallet returned. */
   onSent?: (index: number, result: ConsoleTxResult) => void;
+  /** Disables sending silently without rendering an extra reason line. */
+  sendDisabled?: boolean;
+  /** Disables sending (e.g. read-only lookup or wrong network) while keeping Simulate and Copy enabled. */
+  sendDisabledReason?: string;
   /** Optional confirmation modal shown before sending (e.g. risky irreversible actions). */
   confirmBeforeSend?: {
     title: string;
@@ -55,7 +59,7 @@ interface BatchRunnerProps {
  * batch is in flight; a sent batch is marked with its transaction and cannot
  * be sent twice by accident.
  */
-export function BatchRunner({ t, batches, resetKey, blockedReason, note, sendLabel, leading, onSent, confirmBeforeSend }: BatchRunnerProps) {
+export function BatchRunner({ t, batches, resetKey, blockedReason, note, sendLabel, leading, onSent, sendDisabled, sendDisabledReason, confirmBeforeSend }: BatchRunnerProps) {
   const labels = t.batches;
   const { language } = useLanguage();
   const { activeNetwork } = useRadixWallet();
@@ -163,13 +167,13 @@ export function BatchRunner({ t, batches, resetKey, blockedReason, note, sendLab
           t={t}
           onSend={() => send(0)}
           onSimulate={() => simulate(0)}
-          sendDisabled={isSending || status?.state === 'sent'}
+          sendDisabled={isSending || status?.state === 'sent' || !!sendDisabled || !!sendDisabledReason}
           simulateDisabled={isSending || preview.isSimulating}
           sending={busy === 0}
           simulating={preview.isSimulating}
           sendLabel={status?.state === 'sent' ? labels.sent : (batches[0].sendLabel ?? sendLabel ?? labels.send)}
           sendingLabel={t.common.sending}
-          blockedReason={note}
+          blockedReason={note ?? sendDisabledReason}
           leading={leading}
         />
         {status?.state === 'sent' && (
@@ -186,7 +190,7 @@ export function BatchRunner({ t, batches, resetKey, blockedReason, note, sendLab
           </a>
         )}
         <SimulateResultCard t={t.simulate} preview={preview.preview} error={preview.error} onClose={preview.reset} />
-        {translatedError && !isSending && (
+      {translatedError && !isSending && (
           <p role="alert" className="text-xs" style={{ color: 'var(--color-danger)' }}>
             {labels.lastError.replace('{error}', translatedError)}
           </p>
@@ -270,7 +274,7 @@ export function BatchRunner({ t, batches, resetKey, blockedReason, note, sendLab
                   <button
                     type="button"
                     onClick={() => send(i)}
-                    disabled={isSending || status?.state === 'sent'}
+                    disabled={isSending || status?.state === 'sent' || !!sendDisabled || !!sendDisabledReason}
                     className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-white bg-gradient-to-r from-[var(--color-accent)] to-[var(--color-primary)] cursor-pointer hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {busy === i && <Loader2 className="size-3.5 animate-spin" />}
@@ -291,6 +295,11 @@ export function BatchRunner({ t, batches, resetKey, blockedReason, note, sendLab
           );
         })}
       </ol>
+      {sendDisabledReason && (
+        <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+          {sendDisabledReason}
+        </p>
+      )}
       {translatedError && !isSending && (
         <p role="alert" className="text-xs" style={{ color: 'var(--color-danger)' }}>
           {labels.lastError.replace('{error}', translatedError)}

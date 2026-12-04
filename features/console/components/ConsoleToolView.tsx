@@ -87,6 +87,7 @@ import LsuInfoTool from './tools/LsuInfoTool';
 import CryptoCompareTool from './tools/CryptoCompareTool';
 import AccountMigrateTool from './tools/AccountMigrateTool';
 import AccountCleanupTool from './tools/AccountCleanupTool';
+import NftRecoveryTool from './tools/NftRecoveryTool';
 import AtomicSwapTool from './tools/AtomicSwapTool';
 
 const TOOL_COMPONENTS: Record<ConsoleToolSlug, ComponentType<ConsoleToolProps>> = {
@@ -109,6 +110,7 @@ const TOOL_COMPONENTS: Record<ConsoleToolSlug, ComponentType<ConsoleToolProps>> 
   'account-deposits': AccountDepositsTool,
   'account-migrate': AccountMigrateTool,
   'account-cleanup': AccountCleanupTool,
+  'nft-recovery': NftRecoveryTool,
   'atomic-swap': AtomicSwapTool,
   'locker-recover': LockerRecoverTool,
   'pool-manage': PoolManageTool,

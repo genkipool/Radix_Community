@@ -21,7 +21,7 @@ export type NftPanelTab = 'items' | 'summary' | 'metadata' | 'configuration' | '
 export function NftCollectionPanel({
     resourceAddress: _resourceAddress, meta, nftData, nftLoading, ids, type,
     onCopy, copiedAddress, tt, claimXrdTotal, isClaim, isStakeClaimOverride, isClaimRedeemed, isClaimAuthorized, unstakeXrdExpected, network: _network,
-    locale, validatorAddress, validatorName, itemsLabel
+    locale, validatorAddress, validatorName, itemsLabel, isItemSelected, renderItemAction
 }: NftCollectionPanelProps) {
     const [activeTab, setActiveTab] = useState<NftPanelTab>(ids.length > 0 ? 'items' : 'summary');
     const [expandedNfts, setExpandedNfts] = useState<Set<string>>(new Set());
@@ -135,8 +135,9 @@ export function NftCollectionPanel({
                                 const shortId = id.length > 20 ? `${id.slice(0, 8)}...${id.slice(-8)}` : id;
                                 const isOpen = expandedNfts.has(id);
                                 const isReceived = type === 'added';
+                                const selected = isItemSelected?.(id);
                                 return (
-                                    <div key={id} className={`rounded-xl border border-[var(--color-card-border)] overflow-hidden transition-all ${isOpen ? 'border-[var(--color-primary)]/30' : ''}`}>
+                                    <div key={id} className={`rounded-xl border overflow-hidden transition-all ${selected ? 'border-[var(--color-primary)] bg-[rgba(var(--color-primary-rgb),0.08)]' : isOpen ? 'border-[var(--color-primary)]/30' : 'border-[var(--color-card-border)]'}`}>
                                         <div role="button" tabIndex={hasData ? 0 : -1}
                                             className={`flex items-center gap-3 p-3 transition-colors ${hasData ? 'cursor-pointer hover:bg-[var(--color-surface-hover)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]' : 'cursor-auto'} w-full text-left`}
                                             onClick={hasData ? (e => { e.stopPropagation(); if (hasSelectionInside(e.currentTarget)) return; setExpandedNfts(prev => { const n = new Set(prev); void (n.has(id) ? n.delete(id) : n.add(id)); return n; }); }) : undefined}
@@ -148,7 +149,7 @@ export function NftCollectionPanel({
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-1.5 min-w-0">
-                                                    <div className="font-bold text-xs text-[var(--color-text-main)] truncate">{nftName || `#${shortId}`}</div>
+                                                    <div className={`font-bold text-xs truncate ${selected ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-main)]'}`}>{nftName || `#${shortId}`}</div>
                                                     {hasData && <ChevronDown className={`size-3 text-[var(--color-text-muted)] transition-transform duration-200 shrink-0 ${isOpen ? 'rotate-180 text-[var(--color-primary)]' : ''}`} />}
                                                 </div>
                                                 <div className="flex items-center gap-1 mt-0.5">
@@ -160,6 +161,7 @@ export function NftCollectionPanel({
 
                                             </div>
                                             <div className="flex items-center gap-2 shrink-0">
+                                                {renderItemAction?.(id)}
                                                 {isClaim && type === 'removed' ? (
                                                     <div className="text-right" title={isClaimRedeemed ? (tt?.claim_nft_redeemed_tooltip || 'NFT Burned/Redeemed') : isClaimAuthorized ? (tt?.claim_nft_authorized_tooltip || 'Claim Authorized') : (tt?.stake_claim_nft_claimed_title || 'Este NFT fue presentado para reclamar los XRD')}>
                                                         <div className="text-[9px] uppercase tracking-wider text-[var(--color-text-muted)] font-black opacity-70 mb-0.5">{tt?.stake_claim_xrd_claimed || 'XRD Reclamados'}</div>

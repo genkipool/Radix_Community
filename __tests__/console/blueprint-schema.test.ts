@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  extractMethodRoles,
   parseSchema,
   resolveBlueprintFunctions,
   typeHintExample,
@@ -99,7 +100,7 @@ describe('resolveBlueprintFunctions', () => {
 
     const byName = Object.fromEntries(functions.map((fn) => [fn.name, fn]));
     expect(byName.lock_fee.receiver).toBe('mutMethod');
-    expect(byName.lock_fee.inputs).toEqual([{ name: 'amount', typeHint: 'Decimal' }]);
+    expect(byName.lock_fee.inputs).toEqual([{ name: 'amount', typeHint: 'Decimal', schema: { kind: 'decimal' } }]);
     expect(byName.free.receiver).toBe('method');
     expect(byName.free.inputs).toEqual([]);
     expect(byName.new.receiver).toBe('function');
@@ -155,5 +156,421 @@ describe('type hints', () => {
     for (const kind of ['U8', 'U16', 'U32', 'U64', 'U128'] as const) {
       expect(typeHintExample(kind)).toBe(`10${kind.toLowerCase()}`);
     }
+  });
+});
+
+describe('resolveArgSchema (rich UI schema resolution)', () => {
+  it('resolves Option, named Enums (with variants & fields), Arrays, Tuples, Buckets, Proofs, and Custom References', () => {
+    const richSchema: SborNode = {
+      kind: 'Tuple',
+      fields: [
+        {
+          kind: 'Array',
+          elements: [
+            // 0: Input tuple for a complex method
+            {
+              kind: 'Enum',
+              variant_id: '14',
+              fields: [
+                {
+                  kind: 'Array',
+                  elements: [
+                    { kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '1' }] }, // Bool
+                    { kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '9' }] }, // U32
+                    { kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '12' }] }, // String
+                    { kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '133' }] }, // ResourceAddress
+                    { kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '162' }] }, // FungibleBucket
+                    { kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '165' }] }, // FungibleProof
+                    { kind: 'Enum', variant_id: '1', fields: [{ kind: 'U64', value: '1' }] }, // Option<Decimal>
+                    { kind: 'Enum', variant_id: '1', fields: [{ kind: 'U64', value: '2' }] }, // Enum Shortage
+                    { kind: 'Enum', variant_id: '1', fields: [{ kind: 'U64', value: '3' }] }, // Array<NonFungibleLocalId>
+                    { kind: 'Enum', variant_id: '1', fields: [{ kind: 'U64', value: '4' }] }, // Tuple(Bucket, Bucket)
+                    { kind: 'Enum', variant_id: '1', fields: [{ kind: 'U64', value: '5' }] }, // Custom GlobalPool reference
+                  ],
+                },
+              ],
+            },
+            // 1: Option<Decimal>
+            {
+              kind: 'Enum',
+              variant_id: '15',
+              fields: [
+                {
+                  kind: 'Map',
+                  entries: [
+                    { key: { kind: 'U8', value: '0' }, value: { kind: 'Array', elements: [] } },
+                    {
+                      key: { kind: 'U8', value: '1' },
+                      value: {
+                        kind: 'Array',
+                        elements: [{ kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '192' }] }],
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+            // 2: Enum WithdrawMode { Instant, Deferred(Decimal) }
+            {
+              kind: 'Enum',
+              variant_id: '15',
+              fields: [
+                {
+                  kind: 'Map',
+                  entries: [
+                    { key: { kind: 'U8', value: '0' }, value: { kind: 'Array', elements: [] } },
+                    {
+                      key: { kind: 'U8', value: '1' },
+                      value: {
+                        kind: 'Array',
+                        elements: [{ kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '192' }] }],
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+            // 3: Array<NonFungibleLocalId>
+            {
+              kind: 'Enum',
+              variant_id: '13',
+              fields: [{ kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '194' }] }],
+            },
+            // 4: Tuple(Bucket, Bucket)
+            {
+              kind: 'Enum',
+              variant_id: '14',
+              fields: [
+                {
+                  kind: 'Array',
+                  elements: [
+                    { kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '161' }] },
+                    { kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '161' }] },
+                  ],
+                },
+              ],
+            },
+            // 5: Custom Reference GlobalTwoResourcePool
+            {
+              kind: 'Enum',
+              variant_id: '17',
+              fields: [{ kind: 'Enum', variant_id: '0', fields: [] }],
+            },
+          ],
+        },
+        {
+          kind: 'Array',
+          elements: [
+            // 0 meta
+            {
+              kind: 'Tuple',
+              fields: [
+                { kind: 'Enum', variant_id: '1', fields: [{ kind: 'String', value: 'Complex_Input' }] },
+                {
+                  kind: 'Enum',
+                  variant_id: '1',
+                  fields: [
+                    {
+                      kind: 'Enum',
+                      variant_id: '0',
+                      fields: [
+                        {
+                          kind: 'Array',
+                          elements: [
+                            'flag',
+                            'limit',
+                            'note',
+                            'token',
+                            'deposit',
+                            'badge',
+                            'min_out',
+                            'mode',
+                            'ids',
+                            'pair',
+                            'pool',
+                          ].map((v) => ({ kind: 'String', value: v })),
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+            // 1 meta: Option
+            {
+              kind: 'Tuple',
+              fields: [
+                { kind: 'Enum', variant_id: '1', fields: [{ kind: 'String', value: 'Option' }] },
+                {
+                  kind: 'Enum',
+                  variant_id: '1',
+                  fields: [
+                    {
+                      kind: 'Enum',
+                      variant_id: '1',
+                      fields: [
+                        {
+                          kind: 'Map',
+                          entries: [
+                            {
+                              key: { kind: 'U8', value: '0' },
+                              value: {
+                                kind: 'Tuple',
+                                fields: [
+                                  { kind: 'Enum', variant_id: '1', fields: [{ kind: 'String', value: 'None' }] },
+                                  { kind: 'Enum', variant_id: '0', fields: [] },
+                                ],
+                              },
+                            },
+                            {
+                              key: { kind: 'U8', value: '1' },
+                              value: {
+                                kind: 'Tuple',
+                                fields: [
+                                  { kind: 'Enum', variant_id: '1', fields: [{ kind: 'String', value: 'Some' }] },
+                                  { kind: 'Enum', variant_id: '0', fields: [] },
+                                ],
+                              },
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+            // 2 meta: WithdrawMode
+            {
+              kind: 'Tuple',
+              fields: [
+                { kind: 'Enum', variant_id: '1', fields: [{ kind: 'String', value: 'WithdrawMode' }] },
+                {
+                  kind: 'Enum',
+                  variant_id: '1',
+                  fields: [
+                    {
+                      kind: 'Enum',
+                      variant_id: '1',
+                      fields: [
+                        {
+                          kind: 'Map',
+                          entries: [
+                            {
+                              key: { kind: 'U8', value: '0' },
+                              value: {
+                                kind: 'Tuple',
+                                fields: [
+                                  { kind: 'Enum', variant_id: '1', fields: [{ kind: 'String', value: 'Instant' }] },
+                                  { kind: 'Enum', variant_id: '0', fields: [] },
+                                ],
+                              },
+                            },
+                            {
+                              key: { kind: 'U8', value: '1' },
+                              value: {
+                                kind: 'Tuple',
+                                fields: [
+                                  { kind: 'Enum', variant_id: '1', fields: [{ kind: 'String', value: 'Deferred' }] },
+                                  { kind: 'Enum', variant_id: '0', fields: [] },
+                                ],
+                              },
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+            // 3 meta: Array
+            {
+              kind: 'Tuple',
+              fields: [
+                { kind: 'Enum', variant_id: '0', fields: [] },
+                { kind: 'Enum', variant_id: '0', fields: [] },
+              ],
+            },
+            // 4 meta: Tuple(Bucket, Bucket)
+            {
+              kind: 'Tuple',
+              fields: [
+                { kind: 'Enum', variant_id: '0', fields: [] },
+                { kind: 'Enum', variant_id: '0', fields: [] },
+              ],
+            },
+            // 5 meta: Custom reference
+            {
+              kind: 'Tuple',
+              fields: [
+                { kind: 'Enum', variant_id: '1', fields: [{ kind: 'String', value: 'GlobalTwoResourcePool' }] },
+                { kind: 'Enum', variant_id: '0', fields: [] },
+              ],
+            },
+          ],
+        },
+        { kind: 'Array', elements: [] },
+      ],
+    };
+
+    const parsed = parseSchema(richSchema);
+    const [fn] = resolveBlueprintFunctions(
+      {
+        complex: {
+          input: { type_id: { schema_hash: 'h1', local_type_id: { id: 0, kind: 'SchemaLocal' } } },
+          receiver_info: { receiver: 'SelfRefMut' },
+        },
+      },
+      { h1: parsed },
+    );
+
+    expect(fn.inputs?.map((i) => i.schema)).toEqual([
+      { kind: 'bool' },
+      { kind: 'int', type: 'U32' },
+      { kind: 'string' },
+      { kind: 'address', addressKind: 'resource' },
+      { kind: 'bucket', bucketKind: 'fungible' },
+      { kind: 'proof', proofKind: 'fungible' },
+      { kind: 'option', inner: { kind: 'decimal' } },
+      {
+        kind: 'enum',
+        name: 'WithdrawMode',
+        variants: [
+          { id: 0, name: 'Instant', fields: [] },
+          { id: 1, name: 'Deferred', fields: [{ name: undefined, schema: { kind: 'decimal' } }] },
+        ],
+      },
+      {
+        kind: 'array',
+        element: { kind: 'nonFungibleLocalId' },
+        elementManifestType: 'NonFungibleLocalId',
+      },
+      {
+        kind: 'tuple',
+        name: undefined,
+        fields: [
+          { name: undefined, schema: { kind: 'bucket', bucketKind: 'any' } },
+          { name: undefined, schema: { kind: 'bucket', bucketKind: 'any' } },
+        ],
+      },
+      { kind: 'address', addressKind: 'component' },
+    ]);
+  });
+
+  it('resolves NonFungibleGlobalId, Bytes, Map, ResourceOrNonFungible, AccessRule, OwnerRole, and extractMethodRoles', () => {
+    const schemaNode: SborNode = {
+      kind: 'Tuple',
+      fields: [
+        {
+          kind: 'Array',
+          elements: [
+            // 0: Input tuple { nfgid, payload, balances, badge, rule, owner }
+            {
+              kind: 'Enum',
+              variant_id: '14',
+              fields: [
+                {
+                  kind: 'Array',
+                  elements: [
+                    { kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '195' }] }, // NonFungibleGlobalId
+                    { kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '65' }] }, // Bytes
+                    { kind: 'Enum', variant_id: '1', fields: [{ kind: 'U64', value: '1' }] }, // Map<Address, Decimal>
+                    { kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '228' }] }, // ResourceOrNonFungible
+                    { kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '224' }] }, // AccessRule
+                    { kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '230' }] }, // OwnerRole
+                  ],
+                },
+              ],
+            },
+            // 1: Map<ResourceAddress(133), Decimal(192)>
+            {
+              kind: 'Enum',
+              variant_id: '16',
+              fields: [
+                { kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '133' }] },
+                { kind: 'Enum', variant_id: '0', fields: [{ kind: 'U8', value: '192' }] },
+              ],
+            },
+          ],
+        },
+        {
+          kind: 'Array',
+          elements: [
+            {
+              kind: 'Tuple',
+              fields: [
+                { kind: 'Enum', variant_id: '1', fields: [{ kind: 'String', value: 'Input' }] },
+                {
+                  kind: 'Enum',
+                  variant_id: '1',
+                  fields: [
+                    {
+                      kind: 'Enum',
+                      variant_id: '0',
+                      fields: [
+                        {
+                          kind: 'Array',
+                          elements: ['nfgid', 'payload', 'balances', 'badge', 'rule', 'owner'].map((v) => ({
+                            kind: 'String',
+                            value: v,
+                          })),
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              kind: 'Tuple',
+              fields: [
+                { kind: 'Enum', variant_id: '0', fields: [] },
+                { kind: 'Enum', variant_id: '0', fields: [] },
+              ],
+            },
+          ],
+        },
+        { kind: 'Array', elements: [] },
+      ],
+    };
+
+    const parsed = parseSchema(schemaNode);
+    const methodRoles = extractMethodRoles({
+      method_roles: {
+        method_accessibility_map: {
+          cancel_royal_listing: { type: 'RoleProtected', allowed_roles: ['admin'] },
+          fetch_auth_key: { type: 'Public' },
+        },
+      },
+    });
+    expect(methodRoles).toEqual({ cancel_royal_listing: ['admin'] });
+
+    const [fn] = resolveBlueprintFunctions(
+      {
+        cancel_royal_listing: {
+          input: { type_id: { schema_hash: 'h2', local_type_id: { id: 0, kind: 'SchemaLocal' } } },
+          receiver_info: { receiver: 'SelfRefMut' },
+        },
+      },
+      { h2: parsed },
+      methodRoles,
+    );
+
+    expect(fn.allowedRoles).toEqual(['admin']);
+    expect(fn.inputs?.map((i) => i.schema)).toEqual([
+      { kind: 'nonFungibleGlobalId' },
+      { kind: 'bytes' },
+      {
+        kind: 'map',
+        key: { kind: 'address', addressKind: 'resource' },
+        value: { kind: 'decimal' },
+        keyManifestType: 'Address',
+        valueManifestType: 'Decimal',
+      },
+      expect.objectContaining({ kind: 'enum', name: 'ResourceOrNonFungible' }),
+      { kind: 'accessRule' },
+      expect.objectContaining({ kind: 'enum', name: 'OwnerRole' }),
+    ]);
   });
 });

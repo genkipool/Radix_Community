@@ -368,4 +368,6 @@ export interface NftCollectionPanelProps {
     locale: string;
     validatorAddress?: string;
     validatorName?: string;
+    isItemSelected?: (id: string) => boolean;
+    renderItemAction?: (id: string) => React.ReactNode;
 }

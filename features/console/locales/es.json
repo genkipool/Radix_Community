@@ -1004,9 +1004,9 @@
               "selected": "buy_ticket"
             },
             {
-              "field": "Argumentos (sintaxis de manifiesto)",
+              "field": "Argumentos",
               "type": "textarea",
-              "value": "Decimal(\"15.0\")"
+              "value": "15.0"
             },
             {
               "field": "Depositar los recursos devueltos",
@@ -1353,6 +1353,43 @@
             {
               "term": "Regla de depósito Deny (Disallowed)",
               "definition": "Configuración nativa de las cuentas de Radix que rechaza automáticamente futuros depósitos de terceros de ese recurso."
+            }
+          ]
+        }
+      },
+      "nft-recovery": {
+        "title": "Recuperar activos por contrato",
+        "description": "Recupera NFTs, tokens y ganancias pendientes atrapadas en contratos de marketplaces en Radix (Trove Pro, Trove Marketplace, RadLand, XRDegen y Warpie Dropverse) sin comisiones de plataforma, tanto en Mainnet como en Stokenet.",
+        "guide": {
+          "guideTitle": "Guía: Recuperar activos por contrato",
+          "guideDescription": "Marketplaces antiguos de Radix como Trove Pro (Outpost), Trove Marketplace (Barter), RadLand, XRDegen y Warpie Dropverse siguen custodiando activos dentro de sus componentes on-ledger aunque sus webs ya no estén activas. Como tu cuenta conserva la llave NFT, tarjeta o insignia correspondiente, esta herramienta lee el estado real en Mainnet o Stokenet y construye manifiestos seguros para devolver tus activos a tu billetera con 0% de comisión de plataforma.",
+          "guideSteps": [
+            "1. Selecciona una cuenta conectada o pega cualquier dirección de la red activa; el escaneo se ejecuta automáticamente.",
+            "2. El escáner consulta los contratos compatibles y agrupa por colección cada NFT, token o ganancia en XRD recuperable.",
+            "3. Filtra por marketplace o despliega las colecciones con «Mostrar NFTs» para elegir exactamente qué quieres recuperar.",
+            "4. Opcionalmente pulsa «Verificar y dividir lotes» para previsualizar cada lote contra el Gateway y dividir automáticamente transacciones muy grandes.",
+            "5. Pulsa «Simular» para comprobar los cambios de saldo y luego firma en tu Radix Wallet."
+          ],
+          "fields": [
+            {
+              "label": "Cuenta",
+              "description": "Cualquier cuenta de Radix de la red activa (Mainnet account_rdx1… o Stokenet account_tdx_2_1…). Las cuentas conectadas pueden firmar directamente; las externas permiten escanear y simular.",
+              "example": "account_rdx1..."
+            },
+            {
+              "label": "Filtro de marketplace",
+              "description": "Protocolos soportados: Trove Pro (Outpost), Trove Marketplace (Barter), RadLand (Kaupa), XRDegen y Warpie Dropverse.",
+              "example": "Trove Pro (Outpost)"
+            }
+          ],
+          "glossary": [
+            {
+              "term": "Outpost Key (Trove Pro)",
+              "definition": "Un NFT llave que apunta a tu componente personal OpenTrader. Al ejecutar cancel_royal_listing, los NFTs regresan a la cuenta original my_account del Outpost."
+            },
+            {
+              "term": "0% comisión de plataforma",
+              "definition": "A diferencia de herramientas de terceros, esta consola no cobra ninguna comisión extra en XRD — solo pagas la tarifa estándar de red de Radix."
             }
           ]
         }
@@ -4514,7 +4551,7 @@
       "infoBlueprint": "Blueprint",
       "infoPackage": "Paquete",
       "methods": "Métodos públicos",
-      "methodsHint": "Los métodos actúan sobre esta instancia del componente. Rellena los argumentos en sintaxis de manifiesto y ejecútalos con tu billetera.",
+      "methodsHint": "Los métodos actúan sobre este componente. Escribe valores normales (números, texto, direcciones o tokens de tu cuenta) y la herramienta construirá el manifiesto automáticamente.",
       "functions": "Funciones del blueprint",
       "functionsHint": "Las funciones pertenecen al paquete (no a esta instancia) — normalmente se usan para instanciar nuevos componentes.",
       "noMethods": "Este blueprint no expone métodos públicos.",
@@ -4524,6 +4561,72 @@
       "receiver_mutMethod_hint": "Método que puede modificar el estado del componente (&mut self).",
       "receiver_function": "Función",
       "receiver_function_hint": "Función a nivel de paquete, sin acceso a esta instancia del componente.",
+      "simpleMode": "Modo simple",
+      "advancedMode": "Modo avanzado",
+      "advancedModeHint": "Alterna entre campos guiados y escritura manual en sintaxis de manifiesto",
+      "boolTrue": "Sí",
+      "boolFalse": "No",
+      "optionNone": "Ninguno",
+      "optionSome": "Con valor",
+      "bucketModeFungible": "Token",
+      "bucketModeNft": "NFT",
+      "bucketResource": "Token / Recurso",
+      "bucketAmount": "Cantidad",
+      "bucketNftIds": "IDs de NFT",
+      "bucketNftIdsHint": "Ej. #1# o 1 (varios separados por coma)",
+      "bucketHint": "Se retirará automáticamente de tu cuenta seleccionada al simular o ejecutar.",
+      "proofHint": "Se creará automáticamente una prueba sin gastar los fondos de tu cuenta.",
+      "addItem": "Añadir elemento",
+      "removeItem": "Quitar",
+      "emptyList": "Lista vacía",
+      "itemLabel": "Elemento #{n}",
+      "placeholderText": "Escribe aquí...",
+      "placeholderNumber": "10",
+      "placeholderDecimal": "10.5",
+      "placeholderNftId": "#1#",
+      "placeholderAddress": "account_... o component_...",
+      "placeholderPackage": "package_...",
+      "placeholderComponent": "component_...",
+      "placeholderResource": "resource_...",
+      "placeholderBytes": "0a1b2c (hexadecimal)",
+      "placeholderRaw": "Valor en sintaxis de manifiesto",
+      "nfgidResource": "Colección NFT",
+      "nfgidLocalId": "ID del NFT",
+      "mapKey": "Clave",
+      "mapValue": "Valor",
+      "addEntry": "Añadir entrada",
+      "accessRuleAllowAll": "Cualquiera",
+      "accessRuleDenyAll": "Nadie",
+      "accessRuleResource": "Token / Insignia",
+      "accessRuleNonFungible": "NFT concreto",
+      "hintAccessRule": "Define quién tiene permiso (cualquiera, nadie, un token o un NFT).",
+      "hintBytes": "Cadena hexadecimal de longitud par (por ejemplo, 0a1b2c).",
+      "hintNfgid": "Selecciona la colección y el ID concreto del NFT (por ejemplo, #1# o 1).",
+      "roleProtectedHint": "Este método requiere presentar una prueba de insignia del rol indicado.",
+      "badgeAutoAttached": "Insignia requerida detectada en tu billetera ({badges}): la prueba se incluirá automáticamente.",
+      "badgeManualAttached": "Prueba de insignia seleccionada manualmente en Opciones de ejecución.",
+      "badgeMissing": "Requiere insignia ({badges}). No se ha detectado en tus cuentas conectadas (puedes seleccionarla manualmente en Opciones de ejecución).",
+      "hintBool": "Selecciona Sí o No.",
+      "hintInt": "Número entero (por ejemplo, 10).",
+      "hintIntRange": "Número entero entre {min} y {max}.",
+      "hintDecimal": "Cantidad con decimales (por ejemplo, 10.5).",
+      "hintString": "Texto normal (no hacen falta comillas).",
+      "hintAddress": "Pega una dirección o búscala con el botón '+'.",
+      "hintNftId": "Identificador del NFT (por ejemplo, #1# o simplemente 1).",
+      "hintEnum": "Elige una de las opciones disponibles.",
+      "hintOption": "Déjalo en Ninguno si este dato es opcional.",
+      "hintTuple": "Rellena cada campo de este bloque.",
+      "hintRaw": "Tipo {type}. Escribe el valor en sintaxis de manifiesto Radix.",
+      "errors": {
+        "required": "Este campo es obligatorio.",
+        "invalid_int": "Introduce un número entero válido.",
+        "out_of_range": "Número fuera del rango permitido.",
+        "invalid_decimal": "Introduce una cantidad válida (ej. 10.5).",
+        "invalid_address": "Dirección Radix no válida.",
+        "invalid_nft_id": "ID de NFT no válido (ej. #1# o 1).",
+        "invalid_hex": "Introduce hexadecimal válido con longitud par (ej. 0a1b).",
+        "account_required": "Conecta o selecciona primero una cuenta de tu billetera."
+      },
       "argHint": "Tipo {type}. {help}",
       "argTypes": {
         "Bool": "Verdadero o falso. Escribe true o false, sin comillas.",
@@ -5866,6 +5969,7 @@
       "clearSearch": "Borrar la búsqueda",
       "loading": "Cargando los NFT…",
       "empty": "Esta colección no tiene NFT.",
+      "emptyWallet": "No se encontraron NFTs. Pega primero la dirección de la colección.",
       "noMatch": "Ningún ID coincide.",
       "more": "Solo se muestran los primeros {count}: escribe el ID si no está.",
       "close": "Cerrar"
@@ -6087,6 +6191,46 @@
         "confirmNonBurnableMessage": "Has seleccionado uno o más recursos que NO se pueden quemar. Si indicaste una cuenta descartable se transferirán a ella de forma irreversible, y si activaste la regla Deny tu cuenta rechazará futuros depósitos de estos recursos. ¿Deseas continuar?",
         "confirmNonBurnableButton": "Confirmar y firmar",
         "confirmCancelButton": "Cancelar"
+      },
+      "nftRecovery": {
+        "accountTitle": "Cuenta a escanear",
+        "accountHint": "Selecciona una cuenta conectada o pega cualquier dirección de la red activa; el escaneo comienza automáticamente.",
+        "lookupLabel": "Inspeccionar otra cuenta",
+        "invalidAccount": "Introduce una dirección de cuenta válida que empiece por {prefix}",
+        "connectOwnerAccount": "Conecta la Radix Wallet dueña de esta cuenta para firmar (puedes seguir simulando y copiando el manifiesto).",
+        "zeroFeeNotice": "0% comisión de plataforma: solo pagas las tarifas estándar de la red Radix.",
+        "resultsTitle": "Activos recuperables para {account}",
+        "resultsTitleEmpty": "Activos recuperables",
+        "resultsHint": "Se escanean en vivo los contratos antiguos de Mainnet (Trove Pro, Trove Marketplace, RadLand, XRDegen, Warpie Dropverse) y los hubs OpenTrader / Barter en Stokenet.",
+        "filterAll": "Todos",
+        "selectAll": "Seleccionar todo",
+        "clearSelection": "Limpiar",
+        "scanning": "Escaneando contratos de marketplaces en la red...",
+        "scanError": "No se pudieron leer los marketplaces: {error}",
+        "partialMarketError": "Algunos marketplaces no se pudieron leer ({markets}). El resto de resultados sí se muestran.",
+        "nothingListed": "No se encontraron NFTs listados, drops sin reclamar ni ganancias pendientes en estos contratos.",
+        "nftCount": "{count} NFT(s)",
+        "showNfts": "Mostrar NFTs",
+        "hideNfts": "Ocultar NFTs",
+        "showMoreNfts": "Mostrar {count} más",
+        "loadingPreviews": "Cargando metadatos de los NFTs...",
+        "summaryLine": "{nfts} NFT(s) seleccionados en {txs} transacción(es)",
+        "earningsLabel": "de ganancias retirables",
+        "verifyBatchesButton": "Verificar y dividir lotes",
+        "warpieFeeNote": "Nota: Warpie Dropverse descuenta su propia comisión del contrato al retirar las ganancias del drop.",
+        "troveProRedirectNote": "Trove Pro devuelve los NFTs listados a la cuenta con la que se creó el Outpost originalmente: {accounts}",
+        "skippedWarning": "{count} elemento(s) fallaron en la previsualización y se excluyeron de los lotes verificados:",
+        "sendButton": "Recuperar activos seleccionados",
+        "needAccount": "Selecciona o introduce una cuenta para escanear.",
+        "needSelection": "Selecciona al menos un activo para recuperar.",
+        "selectedBadge": "Seleccionado",
+        "unselectedBadge": "No seleccionado",
+        "partialSelectedBadge": "Parcial ({selected}/{total})",
+        "deselectAll": "Deseleccionar todos",
+        "verifyBatchesTitle": "Simula cada lote en el nodo para comprobar que cabe dentro del límite de cómputo de Radix (85M cost units), divide automáticamente los lotes grandes y excluye los activos que fallen individualmente.",
+        "verifyingBatches": "Verificando y optimizando lotes...",
+        "batchesVerified": "Lotes verificados",
+        "allItemsFailed": "Ninguno de los activos seleccionados superó la verificación previa."
       },
       "atomicSwap": {
         "tabCreate": "Crear intercambio",
