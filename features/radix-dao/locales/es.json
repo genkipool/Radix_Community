@@ -161,6 +161,7 @@
           "desc": "La Elección #1 por Juicio Mayoritario cerró el 3 de diciembre de 2026 con quórum cumplido y 7 plazas cubiertas (Alfred_Dulaire, Tadas_GetRadix, linuxxx, Kadafi_Enduro, dazligth, Peterjan y Leonets) más 3 reservas por 90 días (Markus, Genkipool y Robellino1), superando el mínimo de 5 para activar la DAO. Pendiente de la ventana de impugnación de 48 h, KYC y aceptación escrita.",
           "sources": [
             { "label": "Resultados Elección #1", "href": "/governance/radix-dao/election/1?tab=results" },
+            { "label": "Aviso Oficial de Resultados (PDF)", "href": "#notices" },
             { "label": "Sondeo TC#4", "href": "/governance/radix-dao/temperature-check/4?tab=results" },
             { "label": "Política Electoral §7A", "href": "#doc-elections-and-role-governance-policy" }
           ]
@@ -621,6 +622,7 @@
       "expandHint": "Ver detalle",
       "defaultSummary": "Registro oficial publicado en el portal de avisos de Radix DAO. Abre la fuente oficial para consultar el texto íntegro.",
       "summaries": {
+        "2026-12-04-permanent-rac-election-results": "Aviso oficial firmado publicado por el Consejo de Transición (projectShift) que certifica los resultados de la Elección #1 al Consejo Permanente (26 de noviembre – 3 de diciembre de 2026): 7 plazas electas (Alfred_Dulaire, Tadas_GetRadix, linuxxx, Kadafi_Enduro, dazligth, Peterjan y Leonets) y 3 miembros en reserva (Markus, Genkipool y Robellino1), dando inicio a la ventana de 48 horas para impugnaciones de cumplimiento.",
         "2026-11-13-notice-of-non-elevation-temperature-check-number-2-burn-or-disable-radix-works-xrd-tokens": "El Consejo de Transición (TRAC) resolvió formalmente que el Temperature Check #2 (\"Quemar o deshabilitar los tokens XRD de Radix Works\") no se elevará a Propuesta de Gobernanza vinculante. El documento firmado detalla los fundamentos constitucionales y de procedimiento de esta resolución.",
         "2026-11-10-minutes-of-trac-meeting-on-nov-7th": "Acta firmada de la reunión formal del TRAC celebrada el 7 de noviembre de 2026, en la que se adoptaron decisiones sobre el traspaso del control de las aplicaciones móviles en las tiendas (App Store / Google Play) y sobre el Temperature Check #2.",
         "2026-10-31-transition-rac-meeting-minute-for-the-12th-october-2026-dao-formation-and-other-subjects": "Acta firmada de la reunión del Consejo de Transición del 12 de octubre de 2026 donde se documenta la constitución legal de Radix DAO LLC (registrada el 9 de octubre de 2026, MIDAO 10280-26) y los siguientes pasos operativos.",

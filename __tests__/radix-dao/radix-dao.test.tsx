@@ -4,9 +4,11 @@ import { LanguageProvider } from '@/context/LanguageContext';
 import { translations } from '@/i18n';
 import {
   DAO_DOCUMENTS,
+  DAO_NOTICE_ATTACHMENTS,
   DAO_ON_CHAIN_ENTITIES,
   DAO_PERMANENT_CANDIDATES,
   DAO_TRANSITION_COUNCIL,
+  FALLBACK_DAO_NOTICES,
   getPdfDownloadUrl,
 } from '@/features/radix-dao/data/radixDaoData';
 import { DaoDocumentsSection } from '@/features/radix-dao/components/DaoDocumentsSection';
@@ -64,6 +66,29 @@ describe('Radix DAO data & i18n integrity', () => {
     }
     expect(DAO_ON_CHAIN_ENTITIES).toHaveLength(10);
     expect(DAO_ON_CHAIN_ENTITIES.filter((e) => e.status === 'live')).toHaveLength(6);
+  });
+
+  it('includes the Permanent RAC Election Results notice PDF and bilingual summaries', () => {
+    expect(FALLBACK_DAO_NOTICES).toHaveLength(6);
+    expect(FALLBACK_DAO_NOTICES[0]).toMatchObject({
+      slug: '2026-12-04-permanent-rac-election-results',
+      pdfName: 'PRAC_election_results_notice_signed.pdf',
+      pdfUrl: 'https://github.com/user-attachments/files/35893619/PRAC_election_results_notice_signed.pdf',
+    });
+
+    for (const notice of FALLBACK_DAO_NOTICES) {
+      const attachment = DAO_NOTICE_ATTACHMENTS[notice.slug];
+      expect(attachment).toBeDefined();
+      expect(attachment.pdfUrl).toMatch(/^https:\/\/github\.com\/user-attachments\/files\/.+\.pdf$/);
+      expect(attachment.pdfName.endsWith('.pdf')).toBe(true);
+    }
+
+    for (const slug of Object.keys(DAO_NOTICE_ATTACHMENTS)) {
+      const enSummary = enDict.radixDao.notices.summaries[slug as keyof typeof enDict.radixDao.notices.summaries];
+      const esSummary = esDict.radixDao.notices.summaries[slug as keyof typeof esDict.radixDao.notices.summaries];
+      expect(enSummary).toBeTruthy();
+      expect(esSummary).toBeTruthy();
+    }
   });
 });
 
