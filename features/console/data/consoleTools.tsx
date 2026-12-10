@@ -185,6 +185,14 @@ export const CONSOLE_TOOLS: Record<ConsoleToolSlug, ConsoleToolMeta> = {
     requiresWallet: true,
     wide: true,
   },
+  'pool-dex-swap': {
+    slug: 'pool-dex-swap',
+    icon: <ArrowLeftRight className="size-5" />,
+    gradient: 'from-[var(--color-gradient-start)] to-[var(--color-gradient-end)]',
+    accentRgb: '6,182,212',
+    requiresWallet: true,
+    wide: true,
+  },
   'pool-reserves': {
     slug: 'pool-reserves',
     icon: <HandCoins className="size-5" />,
@@ -501,7 +509,7 @@ export const CONSOLE_GROUPS: ConsoleGroup[] = [
     id: 'pools',
     icon: <Waves className="size-5" />,
     gradient: 'from-[var(--color-gradient-start)] to-[var(--color-gradient-end)]',
-    tools: ['pool-info', 'pool-positions', 'pool-dex-add', 'pool-create', 'pool-contribute', 'pool-reserves', 'pool-redeem', 'pool-profile', 'pool-manage'],
+    tools: ['pool-info', 'pool-positions', 'pool-dex-swap', 'pool-dex-add', 'pool-create', 'pool-contribute', 'pool-reserves', 'pool-redeem', 'pool-profile', 'pool-manage'],
   },
   {
     // Locker: the native AccountLocker, from both sides. The badge holder

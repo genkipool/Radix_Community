@@ -88,6 +88,7 @@ export const TOOL_SEARCH_KEYWORDS: Record<ConsoleToolSlug, string> = {
   'pool-create': 'create pool crear pool liquidez two resource multi recurso',
   'pool-contribute': 'add liquidity aportar liquidez pool contribute depositar lp',
   'pool-dex-add': 'add to a dex aportar a un dex ociswap caviarnine defiplaza liquidity pool',
+  'pool-dex-swap': 'dex swap intercambiar tokens cambio directo ociswap defiplaza pool slippage xrd',
   'pool-reserves': 'adjust reserves ajustar reservas pool equilibrar',
   'pool-redeem': 'redeem units canjear unidades pool retirar liquidez withdraw lp',
   'pool-profile': 'pool profile perfil del pool metadatos nombre icono',

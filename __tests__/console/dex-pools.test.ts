@@ -10,6 +10,7 @@ import { globalCallerId } from '@/features/console/lib/caller-badge';
 import {
   addLiquidityManifest,
   compareAddressBytes,
+  computeMinOutput,
   fullRangeTicks,
   MAX_TICK,
   pairedAmount,
@@ -17,6 +18,8 @@ import {
   rangeSides,
   rangeTicks,
   resolveDexPool,
+  resolveSwapPool,
+  swapDexManifest,
   tickToPrice,
   toDecimalString,
   type DexPool,
@@ -217,5 +220,116 @@ describe('pool unit positions', () => {
     const change = await unitValueChange(post, POOL, UNIT, 30);
     expect(change?.growth).toBeCloseTo(0.1, 6);
     expect(change?.annualized).toBeGreaterThan(0.1);
+  });
+});
+
+describe('swapDexManifest & computeMinOutput', () => {
+  const sampleDex: DexPool = {
+    kind: 'ociswap-precision',
+    component: DEX,
+    x: TOKEN,
+    y: XRD,
+    lpResource: UNIT,
+    priceSqrt: 1,
+    tickSpacing: 10,
+  };
+
+  it('computes slippage-protected minimum output strings safely', () => {
+    expect(computeMinOutput(100, 1)).toBe('99');
+    expect(computeMinOutput(123.456789, 0.5)).toBe('122.83950506');
+    expect(computeMinOutput(0, 1)).toBe('');
+    expect(computeMinOutput(100, 100)).toBe('');
+  });
+
+  it('builds a clean swap manifest with ASSERT_WORKTOP_CONTAINS and no lock_fee', () => {
+    const manifest = swapDexManifest({
+      account: ACCOUNT,
+      dex: sampleDex,
+      inputResource: XRD,
+      inputAmount: '25',
+      minOutputAmount: '99.5',
+    });
+    expect(manifest).toContain(`"withdraw"\n    Address("${XRD}")\n    Decimal("25")`);
+    expect(manifest).toContain(`Address("${DEX}")\n    "swap"\n    Bucket("swap_in")`);
+    expect(manifest).toContain(`ASSERT_WORKTOP_CONTAINS\n    Address("${TOKEN}")\n    Decimal("99.5")`);
+    expect(manifest).toContain('deposit_batch');
+    expect(manifest).not.toContain('lock_fee');
+  });
+
+  it('omits ASSERT_WORKTOP_CONTAINS when minOutputAmount is empty and rejects foreign tokens', () => {
+    const manifest = swapDexManifest({
+      account: ACCOUNT,
+      dex: sampleDex,
+      inputResource: TOKEN,
+      inputAmount: '10',
+    });
+    expect(manifest).not.toContain('ASSERT_WORKTOP_CONTAINS');
+    expect(() =>
+      swapDexManifest({
+        account: ACCOUNT,
+        dex: sampleDex,
+        inputResource: UNIT,
+        inputAmount: '10',
+      }),
+    ).toThrow('not one of this pool');
+  });
+
+  it('resolves CaviarNine QuantaSwap and generic 2-token swap pools via resolveSwapPool', async () => {
+    const C9_PKG = 'package_rdx1p4r9rkp0cq67wmlve544zgy0l45mswn6h798qdqm47x4762h383wa3';
+    const GENERIC_COMP = 'component_rdx1cpgenericswap00000000000000000000000000000000000000';
+    const GENERIC_PKG = 'package_rdx1pgenericswap000000000000000000000000000000000000000';
+
+    const mockPost = async <T,>(_path: string, body: Record<string, unknown>) => {
+      const addresses = (body.addresses as string[]) ?? [];
+      return {
+        items: addresses.map((addr) => {
+          if (addr === DEX) {
+            return {
+              address: DEX,
+              details: { blueprint_name: 'QuantaSwap', package_address: C9_PKG },
+              metadata: {
+                items: [
+                  { key: 'token_x', value: { typed: { value: TOKEN } } },
+                  { key: 'token_y', value: { typed: { value: XRD } } },
+                  { key: 'name', value: { typed: { value: 'Pool DFP2/XRD' } } },
+                ],
+              },
+              fungible_resources: { items: [] },
+            };
+          }
+          if (addr === GENERIC_COMP) {
+            return {
+              address: GENERIC_COMP,
+              details: { blueprint_name: 'CustomAmm', package_address: GENERIC_PKG },
+              metadata: { items: [{ key: 'name', value: { typed: { value: 'Custom AMM' } } }] },
+              fungible_resources: {
+                items: [
+                  { resource_address: TOKEN, amount: '500' },
+                  { resource_address: XRD, amount: '100' },
+                ],
+              },
+            };
+          }
+          if (addr === GENERIC_PKG) {
+            return {
+              address: GENERIC_PKG,
+              details: {
+                blueprints: {
+                  items: [{ name: 'CustomAmm', definition: { interface: { functions: { swap: {} } } } }],
+                },
+              },
+            };
+          }
+          return { address: addr };
+        }),
+      } as T;
+    };
+
+    const c9 = await resolveSwapPool(mockPost, DEX);
+    expect(c9).toEqual({ kind: 'caviarnine-shape', component: DEX, x: TOKEN, y: XRD, name: 'Pool DFP2/XRD' });
+
+    const gen = await resolveSwapPool(mockPost, GENERIC_COMP);
+    expect(gen?.kind).toBe('generic-swap');
+    expect([gen?.x, gen?.y].sort()).toEqual([TOKEN, XRD].sort());
   });
 });

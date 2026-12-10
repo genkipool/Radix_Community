@@ -5,7 +5,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { useRadixWallet } from '@/features/wallet/hooks/useRadixWallet';
 import { gatewayPost } from '@/services/gateway/bases';
 import type { DexListing } from '../lib/dex-listings';
-import { resolveDexPool } from '../lib/dex-pools';
+import { resolveDexPool, resolveSwapPool } from '../lib/dex-pools';
 import { findPoolUnitPositions, unitValueChange } from '../lib/pool-positions';
 import { useAccountResources } from './useAccountResources';
 
@@ -21,6 +21,20 @@ export function useDexPool(address: string) {
     refetchInterval: 30_000,
     retry: false,
     queryFn: () => resolveDexPool((path, body) => gatewayPost(activeNetwork, path, body), address),
+  });
+}
+
+/** Any supported two-token swap pool (Ociswap, DefiPlaza/Reddicks, CaviarNine Shape, or generic swap). */
+export function useSwapPool(address: string) {
+  const { activeNetwork } = useRadixWallet();
+  const valid = /^(pool|component)_/.test(address);
+  return useQuery({
+    queryKey: ['console-swap-pool', activeNetwork, address],
+    enabled: valid,
+    staleTime: 10_000,
+    refetchInterval: 30_000,
+    retry: false,
+    queryFn: () => resolveSwapPool((path, body) => gatewayPost(activeNetwork, path, body), address),
   });
 }
 

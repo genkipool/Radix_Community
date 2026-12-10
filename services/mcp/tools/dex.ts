@@ -14,7 +14,16 @@ import { z } from 'zod';
 
 import { mapHoldings } from '@/features/console/lib/account-holdings';
 import { isPositiveDecimal } from '@/features/console/lib/decimal';
-import { addLiquidityManifest, fullRangeTicks, rangeTicks, resolveDexPool, type DexPool } from '@/features/console/lib/dex-pools';
+import {
+  addLiquidityManifest,
+  computeMinOutput,
+  fullRangeTicks,
+  rangeTicks,
+  resolveDexPool,
+  resolveSwapPool,
+  swapDexManifest,
+  type SwapPool,
+} from '@/features/console/lib/dex-pools';
 import type { DexListing } from '@/features/console/lib/dex-listings';
 import { findPoolUnitPositions, unitValueChange } from '@/features/console/lib/pool-positions';
 import { claimFeesManifest, removePositionsManifest } from '@/features/console/lib/precision-manifests';
@@ -32,11 +41,13 @@ import { assertAddressOnNetwork } from './console';
 import { localeSchema, networkSchema } from './schemas';
 
 const DEX_NAMES = { ociswap: 'Ociswap', defiplaza: 'DefiPlaza', reddicks: 'Reddicks' } as const;
-const KIND_NAMES: Record<DexPool['kind'], string> = {
+const KIND_NAMES: Record<SwapPool['kind'], string> = {
   'ociswap-basic': 'Ociswap Basic',
   'ociswap-flex': 'Ociswap Flex',
   'ociswap-precision': 'Ociswap Precision',
-  defiplaza: 'DefiPlaza',
+  defiplaza: 'DefiPlaza / Reddicks',
+  'caviarnine-shape': 'CaviarNine Shape',
+  'generic-swap': 'Generic DEX Pool',
 };
 
 const pct = (value: number) => `${value >= 0 ? '+' : ''}${(value * 100).toFixed(3)} %`;
@@ -179,18 +190,21 @@ export const getPoolPositionsTool = defineMcpTool({
   },
 });
 
-const OPERATIONS = ['add', 'claim_fees', 'withdraw_positions'] as const;
+const OPERATIONS = ['swap', 'add', 'claim_fees', 'withdraw_positions'] as const;
 
 export const buildDexManifestTool = defineMcpTool({
   name: 'build_dex_manifest',
-  title: 'Build DEX liquidity manifest',
+  title: 'Build DEX swap & liquidity manifest',
   description:
-    'Builds one transaction on a pool a DEX runs. "add": liquidity through the DEX component, for Ociswap Basic and Flex (both tokens, in the reserves\' ratio; the excess comes back), DefiPlaza (one token, its "side"; the other token too only when that side is in shortage) and Ociswap Precision (a price range: "range" full, or minPrice/maxPrice in y per x; you receive a position NFT). A DEX-run native pool refuses build_pool_manifest "contribute" (only its component may contribute), so use this. "claim_fees": the fees of Precision positions, keeping them. "withdraw_positions": closes Precision positions (liquidity + pending fees, the NFTs burn). The DEX is read from the ledger and the component must really run the pool; whether the DEX itself lists it is checked on mainnet (no DEX has a Stokenet API): if it is NOT listed, tell the user plainly before they sign. Returns the manifest and what the account would receive, simulated.',
+    'Builds one transaction on a pool a DEX runs (Mainnet or Stokenet). "swap": direct single-pool swap on Ociswap Basic, Flex, Precision or DefiPlaza (pass inputResource, inputAmount, and optional slippagePct defaulting to 1% which adds ASSERT_WORKTOP_CONTAINS after quoting on-ledger). "add": liquidity through the DEX component, for Ociswap Basic and Flex (both tokens, in the reserves\' ratio; the excess comes back), DefiPlaza (one token, its "side"; the other token too only when that side is in shortage) and Ociswap Precision (a price range: "range" full, or minPrice/maxPrice in y per x; you receive a position NFT). A DEX-run native pool refuses build_pool_manifest "contribute" (only its component may contribute), so use this. "claim_fees": the fees of Precision positions, keeping them. "withdraw_positions": closes Precision positions (liquidity + pending fees, the NFTs burn). The DEX is read from the ledger and the component must really run the pool; whether the DEX itself lists it is checked on mainnet (no DEX has a Stokenet API): if it is NOT listed, tell the user plainly before they sign. Returns the manifest and what the account would receive, simulated.',
   category: 'console',
   inputSchema: z.object({
     operation: z.enum(OPERATIONS).describe('What to do'),
     account: z.string().describe('Account that signs and receives'),
     pool: z.string().describe('Native pool (pool_…) a DEX runs, or the DEX component (component_…), e.g. a Precision pool'),
+    inputResource: z.string().optional().describe('swap: resource address of the token being sold (must be one of the pool\'s two tokens)'),
+    inputAmount: z.string().optional().describe('swap: positive decimal amount of inputResource to swap'),
+    slippagePct: z.number().min(0).max(50).optional().describe('swap: slippage tolerance percentage for ASSERT_WORKTOP_CONTAINS (default 1; pass 0 to disable)'),
     amounts: z.record(z.string(), z.string()).optional().describe('add: { resource: amount }. Ociswap Basic/Flex: both tokens. DefiPlaza: the side\'s token (+ the other in shortage). Precision: the tokens the range takes.'),
     side: z.enum(['base', 'quote']).optional().describe('add, DefiPlaza only: the side the liquidity goes to (default base)'),
     range: z
@@ -205,8 +219,18 @@ export const buildDexManifestTool = defineMcpTool({
     const { operation, account, network, locale } = input;
     assertAddressOnNetwork('account', account, network);
     const post: GatewayPost = (path, body) => gatewayPost(network, path, body);
-    const dex = await resolveDexPool(post, input.pool);
-    if (!dex) throw new Error(`${input.pool} is not run by a supported DEX (Ociswap Basic, Flex or Precision, DefiPlaza). For an own pool use build_pool_manifest.`);
+    const resolved: SwapPool | null =
+      operation === 'swap'
+        ? await resolveSwapPool(post, input.pool)
+        : await resolveDexPool(post, input.pool);
+    if (!resolved) {
+      throw new Error(
+        operation === 'swap'
+          ? `${input.pool} is not a supported two-token swap pool (Ociswap, DefiPlaza/Reddicks, CaviarNine Shape, or a component exposing swap).`
+          : `${input.pool} is not run by a supported DEX (Ociswap Basic, Flex or Precision, DefiPlaza). For an own pool use build_pool_manifest.`,
+      );
+    }
+    const dex = resolved;
     const listing = await getDexListing(network, dex.component).catch(() => null);
     const notes: Array<[string, string]> = [
       ['DEX', `${KIND_NAMES[dex.kind]} · ${dex.component}`],
@@ -214,33 +238,67 @@ export const buildDexManifestTool = defineMcpTool({
     ];
 
     let manifest = '';
-    if (operation === 'add') {
+    let lpResourceToExclude = '';
+    if (operation === 'swap') {
+      const inputResource = (input.inputResource ?? '').trim();
+      const inputAmount = (input.inputAmount ?? '').trim();
+      if (!inputResource || (inputResource !== dex.x && inputResource !== dex.y)) {
+        throw new Error(`inputResource must be one of the pool's tokens: ${dex.x}, ${dex.y}.`);
+      }
+      if (!isPositiveDecimal(inputAmount)) {
+        throw new Error(`Invalid inputAmount "${inputAmount}".`);
+      }
+      const outputResource = inputResource === dex.x ? dex.y : dex.x;
+      const slippagePct = input.slippagePct ?? 1;
+      const quoteManifest = swapDexManifest({ account, dex, inputResource, inputAmount });
+      let minOutputAmount = '';
+      if (slippagePct > 0) {
+        const quote = await received(quoteManifest, account, network);
+        const expectedOut = quote.status === 'Succeeded' ? quote.received[outputResource] ?? 0 : 0;
+        minOutputAmount = computeMinOutput(expectedOut, slippagePct);
+      }
+      manifest = swapDexManifest({
+        account,
+        dex,
+        inputResource,
+        inputAmount,
+        ...(minOutputAmount ? { minOutputAmount } : {}),
+      });
+      notes.push(
+        ['Swap', `${inputAmount} ${inputResource} → ${outputResource}`],
+        ['Slippage protection', minOutputAmount ? `${slippagePct}% (min ${minOutputAmount} ${outputResource})` : 'disabled'],
+      );
+    } else if (operation === 'add') {
+      const liqDex = await resolveDexPool(post, input.pool);
+      if (!liqDex) throw new Error(`${input.pool} is not run by a supported DEX for add_liquidity.`);
       const given = input.amounts ?? {};
       for (const [resource, amount] of Object.entries(given)) {
-        if (resource !== dex.x && resource !== dex.y) throw new Error(`${resource} is not one of the pool's tokens: ${dex.x}, ${dex.y}.`);
+        if (resource !== liqDex.x && resource !== liqDex.y) throw new Error(`${resource} is not one of the pool's tokens: ${liqDex.x}, ${liqDex.y}.`);
         if (!isPositiveDecimal(amount)) throw new Error(`Invalid amount "${amount}".`);
       }
       let range: { left: number; right: number } | undefined;
-      if (dex.kind === 'ociswap-precision') {
+      if (liqDex.kind === 'ociswap-precision') {
         range =
           !input.range || input.range === 'full'
-            ? fullRangeTicks(dex.tickSpacing)
-            : rangeTicks(input.range.minPrice, input.range.maxPrice, dex.tickSpacing) ?? undefined;
+            ? fullRangeTicks(liqDex.tickSpacing)
+            : rangeTicks(input.range.minPrice, input.range.maxPrice, liqDex.tickSpacing) ?? undefined;
         if (!range) throw new Error('The price range is not valid: minPrice must be below maxPrice.');
-        notes.push(['Current price', `${dex.priceSqrt ** 2} ${dex.y} per ${dex.x}`], ['Range (ticks)', `${range.left} to ${range.right}`]);
+        notes.push(['Current price', `${liqDex.priceSqrt ** 2} ${liqDex.y} per ${liqDex.x}`], ['Range (ticks)', `${range.left} to ${range.right}`]);
       }
-      if (dex.kind === 'defiplaza') notes.push(['Side', `${input.side ?? 'base'} (shortage: ${dex.shortage})`]);
-      manifest = addLiquidityManifest({ account, dex, amounts: given, side: input.side ?? 'base', range });
+      if (liqDex.kind === 'defiplaza') notes.push(['Side', `${input.side ?? 'base'} (shortage: ${liqDex.shortage})`]);
+      manifest = addLiquidityManifest({ account, dex: liqDex, amounts: given, side: input.side ?? 'base', range });
       if (!manifest) throw new Error('Missing amounts: see the "amounts" description for what this pool takes.');
     } else {
-      if (dex.kind !== 'ociswap-precision') throw new Error(`"${operation}" is for Ociswap Precision positions; for native pool units use build_pool_manifest "redeem".`);
+      const liqDex = await resolveDexPool(post, input.pool);
+      if (!liqDex || liqDex.kind !== 'ociswap-precision') throw new Error(`"${operation}" is for Ociswap Precision positions; for native pool units use build_pool_manifest "redeem".`);
+      lpResourceToExclude = liqDex.lpResource;
       const holdings = mapHoldings((await fetchEntityDetailsLive(account, network)) as Record<string, unknown>);
-      const held = holdings.nonFungibles.find((n) => n.resourceAddress === dex.lpResource)?.ids ?? [];
+      const held = holdings.nonFungibles.find((n) => n.resourceAddress === liqDex.lpResource)?.ids ?? [];
       const ids = input.ids?.length ? input.ids : held;
       const missing = ids.filter((id) => !held.includes(id));
-      if (!ids.length) throw new Error(`The account holds no positions of ${dex.component}.`);
+      if (!ids.length) throw new Error(`The account holds no positions of ${liqDex.component}.`);
       if (missing.length) throw new Error(`The account does not hold ${missing.join(', ')}.`);
-      const group = [{ pool: dex.component, lpResource: dex.lpResource, ids }];
+      const group = [{ pool: liqDex.component, lpResource: liqDex.lpResource, ids }];
       manifest = operation === 'claim_fees' ? claimFeesManifest(account, group) : removePositionsManifest(account, group);
       notes.push(['Positions', ids.join(', ')]);
     }
@@ -248,9 +306,12 @@ export const buildDexManifestTool = defineMcpTool({
     manifest = manifest.trim();
     const [validation, simulation] = await Promise.all([
       staticallyValidateManifest(manifest, network),
-      received(manifest, account, network, dex.kind === 'ociswap-precision' && operation !== 'add' ? [dex.lpResource] : []),
+      received(manifest, account, network, lpResourceToExclude ? [lpResourceToExclude] : []),
     ]);
     if (network === 'mainnet' && !listing) notes.push(['⚠ Warning', 'the DEX does not list this component: confirm with the user before signing']);
+
+    const consoleSlug = operation === 'swap' ? 'pool-dex-swap' : operation === 'add' ? 'pool-dex-add' : 'pool-positions';
+    const includePoolQuery = operation === 'add' || operation === 'swap';
 
     return {
       text: cliRender(
@@ -265,7 +326,7 @@ export const buildDexManifestTool = defineMcpTool({
         ]),
         cliNext([
           ...signingSteps(ctx.origin, network, locale, validation),
-          `Console form: ${ctx.origin}/${locale}/console/${operation === 'add' ? 'pool-dex-add' : 'pool-positions'}?${operation === 'add' ? `pool=${input.pool}&` : ''}account=${account}`,
+          `Console form: ${ctx.origin}/${locale}/console/${consoleSlug}?${includePoolQuery ? `pool=${input.pool}&` : ''}account=${account}`,
         ]),
       ),
       structured: {
