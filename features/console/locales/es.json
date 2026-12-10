@@ -1359,10 +1359,10 @@
       },
       "nft-recovery": {
         "title": "Recuperar activos por contrato",
-        "description": "Recupera NFTs, tokens y ganancias pendientes atrapadas en contratos de marketplaces en Radix (Trove Pro, Trove Marketplace, RadLand, XRDegen y Warpie Dropverse) sin comisiones de plataforma, tanto en Mainnet como en Stokenet.",
+        "description": "Recupera NFTs, tokens y ganancias pendientes atrapadas en contratos de marketplaces en Radix (Trove Pro, Trove Marketplace, RadLand, XRDegen, Warpie Dropverse, Fly Market y Lemonex) sin comisiones de plataforma, tanto en Mainnet como en Stokenet.",
         "guide": {
           "guideTitle": "Guía: Recuperar activos por contrato",
-          "guideDescription": "Marketplaces antiguos de Radix como Trove Pro (Outpost), Trove Marketplace (Barter), RadLand, XRDegen y Warpie Dropverse siguen custodiando activos dentro de sus componentes on-ledger aunque sus webs ya no estén activas. Como tu cuenta conserva la llave NFT, tarjeta o insignia correspondiente, esta herramienta lee el estado real en Mainnet o Stokenet y construye manifiestos seguros para devolver tus activos a tu billetera con 0% de comisión de plataforma.",
+          "guideDescription": "Marketplaces de Radix como Trove Pro (Outpost), Trove Marketplace (Barter v1 y v2), RadLand, XRDegen, Warpie Dropverse, Fly Market y Lemonex custodian activos dentro de sus componentes on-ledger aunque sus webs no estén disponibles. Como tu cuenta conserva la llave NFT, tarjeta, insignia o titularidad del listado, esta herramienta lee el estado real en Mainnet o Stokenet y construye manifiestos seguros para devolver tus activos a tu billetera con 0% de comisión de plataforma.",
           "guideSteps": [
             "1. Selecciona una cuenta conectada o pega cualquier dirección de la red activa; el escaneo se ejecuta automáticamente.",
             "2. El escáner consulta los contratos compatibles y agrupa por colección cada NFT, token o ganancia en XRD recuperable.",
@@ -1378,7 +1378,7 @@
             },
             {
               "label": "Filtro de marketplace",
-              "description": "Protocolos soportados: Trove Pro (Outpost), Trove Marketplace (Barter), RadLand (Kaupa), XRDegen y Warpie Dropverse.",
+              "description": "Protocolos soportados: Trove Pro (Outpost), Trove Marketplace (Barter v1 y v2), RadLand (Kaupa), XRDegen, Warpie Dropverse, Fly Market y Lemonex.",
               "example": "Trove Pro (Outpost)"
             }
           ],
@@ -6201,7 +6201,7 @@
         "zeroFeeNotice": "0% comisión de plataforma: solo pagas las tarifas estándar de la red Radix.",
         "resultsTitle": "Activos recuperables para {account}",
         "resultsTitleEmpty": "Activos recuperables",
-        "resultsHint": "Se escanean en vivo los contratos antiguos de Mainnet (Trove Pro, Trove Marketplace, RadLand, XRDegen, Warpie Dropverse) y los hubs OpenTrader / Barter en Stokenet.",
+        "resultsHint": "Se escanean en vivo los contratos de Mainnet (Trove Pro, Trove Marketplace v1/v2, RadLand, XRDegen, Warpie Dropverse, Fly Market, Lemonex) y los hubs OpenTrader / Barter en Stokenet.",
         "filterAll": "Todos",
         "selectAll": "Seleccionar todo",
         "clearSelection": "Limpiar",
