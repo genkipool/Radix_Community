@@ -18,9 +18,9 @@ import { useResourceLabelsState } from '../../hooks/useResourceLabels';
 import { useTransactionPreview } from '../../hooks/useTransactionPreview';
 import { otherNetworkOf } from '../../lib/address-network';
 import { accountFromQuery, toolQuery } from '../../lib/console-query';
+import { fetchNames } from '../../lib/ledger-entities';
 import { fetchLockerClaims, type LockerClaim } from '../../lib/locker-lookup';
 import { claimFromLockersManifest } from '../../lib/locker-manifests';
-import { getMetadataString, type GatewayMetadataItem } from '../../lib/metadata-manifests';
 import type { GatewayPost } from '../../lib/resource-holders';
 import type { ConsoleToolProps } from '../ConsoleToolView';
 import { LockerRoleNote } from '../locker/LockerRoleNote';
@@ -80,14 +80,11 @@ export default function LockerClaimTool({ t }: ConsoleToolProps) {
       retry: false,
       queryFn: async (): Promise<LockerWaiting> => {
         const post: GatewayPost = (path, body) => gatewayPost(activeNetwork, path, body);
-        const [details, rows] = await Promise.all([
-          post<{ items?: Array<{ explicit_metadata?: { items?: GatewayMetadataItem[] } }> }>('/state/entity/details', {
-            addresses: [locker],
-            opt_ins: { explicit_metadata: ['name'] },
-          }).catch(() => null),
+        const [namesByAddress, rows] = await Promise.all([
+          fetchNames(post, [locker]).catch(() => ({}) as Record<string, string>),
           Promise.all(walletAccounts.map(async (who) => [who, await fetchLockerClaims(post, locker, who).catch(() => [])] as const)),
         ]);
-        return { name: getMetadataString(details?.items?.[0]?.explicit_metadata?.items, 'name'), byAccount: Object.fromEntries(rows) };
+        return { name: namesByAddress[locker] ?? '', byAccount: Object.fromEntries(rows) };
       },
     })),
   });
@@ -141,6 +138,7 @@ export default function LockerClaimTool({ t }: ConsoleToolProps) {
         <MultiAddressSelect
           label={t.locker.info.lockerLabel}
           kind="locker"
+          account={account}
           values={lockers}
           onChange={setLockers}
           suggestions={suggestions}

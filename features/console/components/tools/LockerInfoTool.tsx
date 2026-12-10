@@ -73,6 +73,7 @@ export default function LockerInfoTool({ t }: ConsoleToolProps) {
           <MultiAddressSelect
             label={info.lockerLabel}
             kind="locker"
+            account={account}
             values={lockers}
             onChange={setLockers}
             suggestions={suggestions}

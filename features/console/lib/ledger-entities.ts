@@ -92,16 +92,31 @@ async function details(post: GatewayPost, addresses: string[], keys: string[]) {
 }
 
 /**
- * A readable name for each address: its name metadata or, for pools (which
- * rarely have one), the symbols of the resources it pools, as in "XRD/HUG".
+ * A readable name for each address: its name metadata, its `dapp_definition`'s
+ * name (many AccountLockers set `dapp_definition` instead of `name`), or for
+ * pools (which rarely have one) the symbols of the resources it pools ("XRD/HUG").
  */
 export async function fetchNames(post: GatewayPost, addresses: string[]): Promise<Record<string, string>> {
   const names: Record<string, string> = {};
   const pooled: Record<string, string[]> = {};
-  for (const item of await details(post, addresses, ['name', 'pool_resources'])) {
+  const byDapp: Record<string, string> = {};
+  for (const item of await details(post, addresses, ['name', 'pool_resources', 'dapp_definition'])) {
     names[item.address] = readMeta('name', item.explicit_metadata, item.metadata);
     const resources = readList('pool_resources', item.explicit_metadata);
     if (!names[item.address] && resources.length) pooled[item.address] = resources;
+    const dapp = readMeta('dapp_definition', item.explicit_metadata, item.metadata);
+    if (!names[item.address] && !resources.length && dapp) byDapp[item.address] = dapp;
+  }
+
+  const dappAddresses = [...new Set(Object.values(byDapp))];
+  if (dappAddresses.length) {
+    const dappNames: Record<string, string> = {};
+    for (const item of await details(post, dappAddresses, ['name'])) {
+      dappNames[item.address] = readMeta('name', item.explicit_metadata, item.metadata);
+    }
+    for (const [addr, dapp] of Object.entries(byDapp)) {
+      if (dappNames[dapp]) names[addr] = dappNames[dapp];
+    }
   }
 
   const resources = [...new Set(Object.values(pooled).flat())];
@@ -132,12 +147,15 @@ export async function findLedgerEntities(
   const lookups: Promise<void>[] = accounts.map((account) =>
     collect(post, { affected_global_entities_filter: [account] }, kinds, accountPages, mine),
   );
-  if (kinds.includes('pool')) {
+  if (kinds.includes('pool') && networkPages > 0) {
     for (const cls of ['PoolContribution', 'PoolRedemption']) {
       lookups.push(
         collect(post, { manifest_class_filter: { class: cls, match_only_most_specific: false } }, ['pool'], networkPages, network),
       );
     }
+  }
+  if (kinds.includes('locker') && networkPages > 0) {
+    lookups.push(collect(post, { order: 'Desc' }, ['locker'], networkPages, network));
   }
   // One source failing (rate limit, timeout) should not hide what the others found.
   await Promise.allSettled(lookups);

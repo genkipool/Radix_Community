@@ -80,9 +80,14 @@ export default function LockerRecoverTool({ t }: ConsoleToolProps) {
   const [skipped, setSkipped] = useState<Record<string, string[]>>({});
   const skip = skipped[locker] ?? [];
   const chosen = items.filter((i) => !skip.includes(i.claimant));
+  const allChecked = items.length > 0 && chosen.length === items.length;
+  const someChecked = chosen.length > 0 && chosen.length < items.length;
   const toggle = (claimant: string) =>
-    setSkipped((all) => ({ ...all, [locker]: skip.includes(claimant) ? skip.filter((c) => c !== claimant) : [...skip, claimant] }));
-  const toggleAll = () => setSkipped((all) => ({ ...all, [locker]: chosen.length ? items.map((i) => i.claimant) : [] }));
+    setSkipped((all) => {
+      const cur = all[locker] ?? [];
+      return { ...all, [locker]: cur.includes(claimant) ? cur.filter((c) => c !== claimant) : [...cur, claimant] };
+    });
+  const toggleAll = () => setSkipped((all) => ({ ...all, [locker]: allChecked ? items.map((i) => i.claimant) : [] }));
 
   const batches =
     account && recoverer && state
@@ -132,8 +137,9 @@ export default function LockerRecoverTool({ t }: ConsoleToolProps) {
         <MultiAddressSelect
           label={t.locker.info.lockerLabel}
           kind="locker"
+          single
+          account={account}
           values={lockers}
-          // Picking another locker replaces the one shown.
           onChange={(next) => setLockers(next.slice(-1))}
           suggestions={suggestions}
           suggestionsLoading={loadingOwn}
@@ -155,7 +161,15 @@ export default function LockerRecoverTool({ t }: ConsoleToolProps) {
                 className="flex items-center gap-3 pb-2 border-b text-[10px] font-bold uppercase tracking-wider cursor-pointer"
                 style={{ borderColor: 'var(--color-card-border)', color: 'var(--color-text-muted)' }}
               >
-                <input type="checkbox" checked={chosen.length === items.length} onChange={toggleAll} className="size-4 accent-[var(--color-primary)]" />
+                <input
+                  ref={(el) => {
+                    if (el) el.indeterminate = someChecked;
+                  }}
+                  type="checkbox"
+                  checked={allChecked}
+                  onChange={toggleAll}
+                  className="size-4 accent-[var(--color-primary)]"
+                />
                 <span className="flex-1">{labels.recipientColumn.replace('{count}', String(items.length))}</span>
                 <span className="text-right">{labels.waitingColumn}</span>
               </label>
