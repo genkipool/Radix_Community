@@ -59,6 +59,7 @@ import PoolReservesTool from './tools/PoolReservesTool';
 import PoolRedeemTool from './tools/PoolRedeemTool';
 import PoolPositionsTool from './tools/PoolPositionsTool';
 import PoolDexAddTool from './tools/PoolDexAddTool';
+import PoolDexSwapTool from './tools/PoolDexSwapTool';
 import PoolInfoTool from './tools/PoolInfoTool';
 import ComponentInfoTool from './tools/ComponentInfoTool';
 import ValidatorInfoTool from './tools/ValidatorInfoTool';
@@ -106,6 +107,7 @@ const TOOL_COMPONENTS: Record<ConsoleToolSlug, ComponentType<ConsoleToolProps>> 
   'pool-redeem': PoolRedeemTool,
   'pool-positions': PoolPositionsTool,
   'pool-dex-add': PoolDexAddTool,
+  'pool-dex-swap': PoolDexSwapTool,
   'pool-profile': PoolProfileTool,
   'account-deposits': AccountDepositsTool,
   'account-migrate': AccountMigrateTool,

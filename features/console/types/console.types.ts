@@ -18,6 +18,7 @@ export const CONSOLE_TOOL_SLUGS = [
   'pool-create',
   'pool-contribute',
   'pool-dex-add',
+  'pool-dex-swap',
   'pool-reserves',
   'pool-redeem',
   'pool-profile',

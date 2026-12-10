@@ -94,6 +94,7 @@ read as-is — quote it or summarise it for the user, do not re-parse it as data
 - *"Which of these validators should I stake with?"* → `get_validator_state {"validator": ["validator_…", "validator_…"], "account": "account_…"}`: fee and pending fee changes, uptime, APY, warnings, and what the account already has with each. Console equivalent: https://radix-community.genkipool.com/en/console/validator-info.
 - *"Is this airdrop locker safe, and what is waiting for me?"* → `get_locker_claims {"locker": "locker_…", "account": "account_…"}`: whether the recoverer can take tokens back before they are claimed, and the claim link.
 - *"What do I have in pools?"* → `get_pool_positions {"account": "account_…"}`. Console: https://radix-community.genkipool.com/en/console/pool-positions.
+- *"Swap tokens directly on an Ociswap or DefiPlaza pool"* → `find_pools {"query": "…"}` → `build_dex_manifest {"operation": "swap", "account": "account_…", "pool": "component_…", "inputResource": "resource_…", "inputAmount": "100", "slippagePct": 1}`. Console: https://radix-community.genkipool.com/en/console/pool-dex-swap.
 - *"Add liquidity to the Ociswap XRD/HUG pool"* → `find_pools {"query": "HUG"}` → `build_dex_manifest {"operation": "add", "pool": "pool_…", "amounts": {…}}`. Console: https://radix-community.genkipool.com/en/console/pool-dex-add.
 - *"Claim my Ociswap fees"* → `get_pool_positions` → `build_dex_manifest {"operation": "claim_fees", "pool": "component_…"}`.
 - *"Find the XRD/HUG pool"* → `find_pools {"query": "HUG"}` → `get_pool_state` on the address it returns.
@@ -630,7 +631,7 @@ Everything an account has in pools, as the console's "Your pool positions" secti
 - `account` (string; required) — Account address (account_…)
 - `network` ("mainnet" | "stokenet"; required, default: "mainnet") — Radix network: "mainnet" (production) or "stokenet" (testnet)
 
-### `build_dex_manifest` — Build DEX liquidity manifest
+### `build_dex_manifest` — Build DEX swap & liquidity manifest
 
 Builds one transaction on a pool a DEX runs. "add": liquidity through the DEX component, for Ociswap Basic and Flex (both tokens, in the reserves' ratio; the excess comes back), DefiPlaza (one token, its "side"; the other token too only when that side is in shortage) and Ociswap Precision (a price range: "range" full, or minPrice/maxPrice in y per x; you receive a position NFT). A DEX-run native pool refuses build_pool_manifest "contribute" (only its component may contribute), so use this. "claim_fees": the fees of Precision positions, keeping them. "withdraw_positions": closes Precision positions (liquidity + pending fees, the NFTs burn). The DEX is read from the ledger and the component must really run the pool; whether the DEX itself lists it is checked on mainnet (no DEX has a Stokenet API): if it is NOT listed, tell the user plainly before they sign. Returns the manifest and what the account would receive, simulated.
 

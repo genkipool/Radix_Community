@@ -2409,6 +2409,38 @@
           ]
         }
       },
+      "pool-dex-swap": {
+        "title": "Swap directo en DEX",
+        "description": "Intercambia tokens directamente en pools de Ociswap (Basic, Flex, Precision), DefiPlaza, Reddicks, CaviarNine Shape o cualquier pool compatible de 2 tokens en Mainnet o Stokenet, con cotización en vivo y protección de slippage.",
+        "guide": {
+          "guideTitle": "Guía: swap directo en DEX",
+          "guideDescription": "Intercambia directamente contra el componente de un pool DEX en el ledger sin depender de la web del DEX. Funciona en Mainnet y Stokenet con 0 % de comisión extra, cotización simulada en vivo y protección automática de slippage mediante ASSERT_WORKTOP_CONTAINS.",
+          "guideSteps": [
+            "1. Selecciona la cuenta que tiene el token que quieres cambiar.",
+            "2. Elige un pool de Ociswap o DefiPlaza con '+' o pega cualquier dirección de pool/componente compatible (Mainnet o Stokenet).",
+            "3. Introduce una cantidad (o pulsa 25 %, 50 %, 75 %, MAX) e invierte el sentido cuando quieras con ⇅.",
+            "4. Comprueba el importe estimado y el mínimo garantizado, y firma en tu Radix Wallet."
+          ],
+          "fields": [
+            {
+              "label": "Pool o componente",
+              "description": "Cualquier dirección de pool o componente Ociswap Basic, Flex, Precision o DefiPlaza de la red activa.",
+              "example": "component_rdx1..."
+            },
+            {
+              "label": "Tolerancia de slippage",
+              "description": "Añade ASSERT_WORKTOP_CONTAINS para abortar la transacción si el cambio devuelve menos del mínimo garantizado.",
+              "example": "1%"
+            }
+          ],
+          "glossary": [
+            {
+              "term": "ASSERT_WORKTOP_CONTAINS",
+              "definition": "Protección nativa de Radix Engine que cancela toda la transacción si el pool devuelve menos tokens que el mínimo garantizado."
+            }
+          ]
+        }
+      },
       "pool-dex-add": {
         "title": "Aportar a un DEX",
         "description": "Añade liquidez a pools de Ociswap (Basic, Flex y Precision) y DefiPlaza a través de su componente. Público, sin insignia.",
@@ -5843,6 +5875,48 @@
       "outOfRangeMany": "{count} posiciones están fuera de rango: el precio del pool ha salido de su rango y no ganan comisiones hasta que vuelva. Puedes esperar, o retirarlas y abrir otras con un rango que incluya el precio actual.",
       "newRangeLink": "Abrir con un rango nuevo"
     },
+    "poolDexSwap": {
+      "accountTitle": "Cuenta",
+      "accountHint": "La cuenta que envía el token de entrada y recibe el token intercambiado.",
+      "poolTitle": "Pool DEX",
+      "poolHint": "Elige un pool de Ociswap o DefiPlaza con '+' o pega la dirección de un pool/componente en Mainnet o Stokenet.",
+      "poolLabel": "Pool o componente",
+      "resolving": "Leyendo pool desde el ledger…",
+      "notDex": "Esta dirección no corresponde a un pool de swap compatible de 2 tokens (Ociswap, DefiPlaza, Reddicks, CaviarNine Shape o un componente con método swap).",
+      "listed": "Pool DEX verificado",
+      "stokenetNote": "Pool de Stokenet (sin API de listado)",
+      "unlistedAck": "Este componente no figura listado en la API del DEX en Mainnet. He verificado la dirección y quiero continuar.",
+      "swapTitle": "Intercambio",
+      "swapHint": "El resultado se simula en vivo sobre el ledger mediante /transaction/preview antes de firmar.",
+      "youPay": "Entregas",
+      "youReceive": "Recibes (estimado)",
+      "balance": "Saldo",
+      "flipDirection": "Invertir sentido del swap",
+      "quoting": "Simulando cotización…",
+      "quoteFailed": "La simulación del swap ha fallado para esta cantidad.",
+      "rate": "Tasa",
+      "minReceived": "Mínimo garantizado",
+      "slippageLabel": "Protección de slippage (ASSERT_WORKTOP_CONTAINS)",
+      "slippageOff": "Sin límite",
+      "zeroFeeBadge": "0 % comisión de plataforma",
+      "amountError": "Introduce una cantidad positiva.",
+      "balanceError": "Supera el saldo de tu cuenta.",
+      "sendButton": "Intercambiar tokens",
+      "showManifest": "Ver manifiesto",
+      "hideManifest": "Ocultar manifiesto",
+      "relatedHint": "¿Necesitas gestionar liquidez o recompensas?",
+      "linkPositions": "Cobrar comisiones y retirar liquidez",
+      "linkAddLiquidity": "Aportar liquidez",
+      "linkStaking": "Staking XRD y recompensas",
+      "kinds": {
+        "ociswap-basic": "Ociswap Basic",
+        "ociswap-flex": "Ociswap Flex",
+        "ociswap-precision": "Ociswap Precision",
+        "defiplaza": "DefiPlaza / Reddicks",
+        "caviarnine-shape": "CaviarNine Shape",
+        "generic-swap": "Pool DEX"
+      }
+    },
     "poolDexAdd": {
       "accountTitle": "Cuenta",
       "poolTitle": "Pool del DEX",
@@ -5855,7 +5929,9 @@
         "ociswap-basic": "Ociswap Basic",
         "ociswap-flex": "Ociswap Flex",
         "ociswap-precision": "Ociswap Precision",
-        "defiplaza": "DefiPlaza"
+        "defiplaza": "DefiPlaza / Reddicks",
+        "caviarnine-shape": "CaviarNine Shape",
+        "generic-swap": "Pool DEX"
       },
       "listed": "Listado por el DEX",
       "notListed": "El DEX no lo lista",

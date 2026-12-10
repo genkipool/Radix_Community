@@ -67,6 +67,17 @@ export interface PrecisionDex extends DexBase {
 
 export type DexPool = OciswapNativeDex | DefiPlazaDex | PrecisionDex;
 
+export type SwapPoolKind = DexKind | 'caviarnine-shape' | 'generic-swap';
+
+/** Any two-token DEX pool component that exposes a `swap(Bucket)` method. */
+export interface SwapPool {
+  kind: SwapPoolKind;
+  component: string;
+  x: string;
+  y: string;
+  name?: string;
+}
+
 type Json = Record<string, unknown>;
 const obj = (v: unknown): Json => (v && typeof v === 'object' ? (v as Json) : {});
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
@@ -349,5 +360,134 @@ CALL_METHOD
     Bucket("y_tokens")
 ;
 ${DEPOSIT_ALL(account)}
+`;
+}
+
+export interface SwapDexInput {
+  account: string;
+  dex: SwapPool;
+  inputResource: string;
+  inputAmount: string;
+  /** Optional slippage floor: emits ASSERT_WORKTOP_CONTAINS for the output token. */
+  minOutputAmount?: string;
+}
+
+function metaString(entity: Json, key: string): string {
+  const items = arr(obj(entity.metadata).items).map(obj);
+  const found = items.find((m) => str(m.key) === key);
+  return str(obj(obj(found?.value).typed).value);
+}
+
+/**
+ * Resolves ANY supported two-token swap pool on Mainnet or Stokenet:
+ * 1. Verified DEX pools via `resolveDexPool` (Ociswap Basic/Flex/Precision, DefiPlaza & Reddicks).
+ * 2. CaviarNine Shape Liquidity (`QuantaSwap`).
+ * 3. Any other two-token AMM component whose blueprint exposes a `swap` method
+ *    (covers CaviarNine SimplePool, custom DEXes, and Stokenet test pools).
+ */
+export async function resolveSwapPool(post: GatewayPost, address: string): Promise<SwapPool | null> {
+  const known = await resolveDexPool(post, address);
+  if (known) return known;
+
+  if (!address.startsWith('component_')) return null;
+  const [entity] = await details(post, [address]);
+  if (!entity) return null;
+
+  const det = obj(entity.details);
+  const blueprint = str(det.blueprint_name);
+  const pkg = str(det.package_address);
+  if (!blueprint || !pkg) return null;
+
+  const held = [
+    ...new Set(
+      arr(obj(entity.fungible_resources).items)
+        .map((i) => obj(i))
+        .filter((i) => Number(str(i.amount)) > 0)
+        .map((i) => str(i.resource_address))
+        .filter(Boolean),
+    ),
+  ];
+
+  // CaviarNine Shape Liquidity (`QuantaSwap`): reads token_x/token_y metadata or 2 fungible vaults.
+  if (blueprint === 'QuantaSwap') {
+    const mx = metaString(entity, 'token_x');
+    const my = metaString(entity, 'token_y');
+    const pair = mx && my ? [mx, my] : held.length === 2 ? held.sort(compareAddressBytes) : [];
+    if (pair.length !== 2) return null;
+    return {
+      kind: 'caviarnine-shape',
+      component: address,
+      x: pair[0],
+      y: pair[1],
+      name: metaString(entity, 'name') || undefined,
+    };
+  }
+
+  // Generic fallback: verify the package blueprint actually exposes a `swap` method and holds 2 tokens.
+  if (held.length !== 2) return null;
+  const [pkgEntity] = await details(post, [pkg]);
+  const bps = arr(obj(obj(pkgEntity?.details).blueprints).items).map(obj);
+  const bpDef = bps.find((b) => str(b.name) === blueprint);
+  const fns = obj(obj(obj(bpDef?.definition).interface).functions);
+  if (!('swap' in fns)) return null;
+
+  const [x, y] = held.sort(compareAddressBytes);
+  return {
+    kind: 'generic-swap',
+    component: address,
+    x,
+    y,
+    name: metaString(entity, 'name') || undefined,
+  };
+}
+
+/**
+ * Computes the slippage-protected minimum output amount string for
+ * `ASSERT_WORKTOP_CONTAINS`, returning '' when slippage is disabled or invalid.
+ */
+export function computeMinOutput(expectedOutput: number, slippagePct: number): string {
+  if (!(expectedOutput > 0) || !Number.isFinite(expectedOutput)) return '';
+  if (!(slippagePct >= 0) || slippagePct >= 100 || !Number.isFinite(slippagePct)) return '';
+  const floor = expectedOutput * (1 - slippagePct / 100);
+  if (!(floor > 0)) return '';
+  return toDecimalString(floor, 8);
+}
+
+/**
+ * Direct single-pool swap through a verified DEX component (Ociswap Basic,
+ * Flex, Precision, or DefiPlaza). All four blueprints expose `swap(Bucket)`.
+ * Never emits `lock_fee`; optionally enforces a minimum output via
+ * `ASSERT_WORKTOP_CONTAINS` to guard against price movement / slippage.
+ */
+export function swapDexManifest({ account, dex, inputResource, inputAmount, minOutputAmount }: SwapDexInput): string {
+  assertAddresses(account, [[dex.component, 'component_'], [dex.x, 'resource_'], [dex.y, 'resource_']]);
+  if (inputResource !== dex.x && inputResource !== dex.y) {
+    throw new Error(`"${inputResource}" is not one of this pool's two tokens.`);
+  }
+  const cleanIn = inputAmount.trim();
+  if (!cleanIn || cleanIn === '0') return '';
+  if (!isPositiveDecimal(cleanIn)) throw new Error(`"${cleanIn}" is not a valid amount.`);
+
+  const outputResource = inputResource === dex.x ? dex.y : dex.x;
+  const cleanMin = (minOutputAmount ?? '').trim();
+  if (cleanMin && !isPositiveDecimal(cleanMin)) {
+    throw new Error(`"${cleanMin}" is not a valid minimum output amount.`);
+  }
+
+  const assertion = cleanMin
+    ? `ASSERT_WORKTOP_CONTAINS
+    Address("${outputResource}")
+    Decimal("${cleanMin}")
+;
+`
+    : '';
+
+  return `${withdraw(account, inputResource, cleanIn, 'swap_in')}
+CALL_METHOD
+    Address("${dex.component}")
+    "swap"
+    Bucket("swap_in")
+;
+${assertion}${DEPOSIT_ALL(account)}
 `;
 }
