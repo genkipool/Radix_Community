@@ -3,8 +3,8 @@
  *
  * MCP tools for scanning and preparing recovery transactions for assets
  * stranded inside legacy Radix marketplace contracts:
- * - Mainnet: Trove Pro (Outpost), Trove Marketplace (Barter), RadLand,
- *   XRDegen, and Warpie Dropverse.
+ * - Mainnet: Trove Pro (Outpost), Trove Marketplace (Barter v1 & v2), RadLand,
+ *   XRDegen, Warpie Dropverse, Fly Market, and Lemonex.
  * - Stokenet: Dynamic discovery of OpenTrader (Outpost / Trove Pro) hubs
  *   and Barter (Trove Marketplace) escrow components.
  */
@@ -44,6 +44,8 @@ const recoveryMarketEnum = z.enum([
   'trove-marketplace',
   'xrdegen',
   'warpie-dropverse',
+  'fly-market',
+  'lemonex',
 ]);
 
 const accountAddressSchema = z
@@ -76,7 +78,7 @@ export const scanRecoverableNftsTool = defineMcpTool({
   category: 'console',
   readOnly: true,
   description:
-    'Scans Radix marketplace contracts on Mainnet (Trove Pro / Outpost, Trove Marketplace Barter, RadLand, XRDegen, Warpie Dropverse) and Stokenet (dynamic OpenTrader / Barter discovery) for listed NFTs, tokens, or unclaimed drop rewards/earnings. Charges 0% platform fee.',
+    'Scans Radix marketplace contracts on Mainnet (Trove Pro / Outpost, Trove Marketplace Barter v1 & v2, RadLand, XRDegen, Warpie Dropverse, Fly Market, Lemonex) and Stokenet (dynamic OpenTrader / Barter discovery) for listed NFTs, tokens, or unclaimed drop rewards/earnings. Charges 0% platform fee.',
   inputSchema: z.object({
     account: accountAddressSchema,
     network: optionalNetworkSchema,

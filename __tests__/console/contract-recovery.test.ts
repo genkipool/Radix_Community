@@ -3,12 +3,22 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   buildRecoveryBatches,
   buildRecoveryManifest,
+  FLY_MARKET_BUNDLES_KVS,
+  FLY_MARKET_COMPONENT,
+  FLY_MARKET_LISTINGS_KVS,
+  LEMONEX_COMPONENT,
+  LEMONEX_LISTINGS_KVS,
   RADLAND_CARD_RESOURCE,
   RADLAND_COMPONENT,
   RADLAND_PROPOSALS_KVS,
+  scanFlyMarket,
+  scanLemonex,
   scanRecoverableAssets,
+  scanTroveMarketplace,
   TROVE_BARTER_PACKAGE,
+  TROVE_BARTER_V1_PACKAGE,
   TROVE_CREATOR_KEY_ID,
+  TROVE_PARTNER_KEY_ID,
   TROVE_PRO_KEY_RESOURCE,
   verifyAndSplitRecoveryBatches,
   WARPIE_CLAIMS_KVS,
@@ -628,6 +638,243 @@ describe('contract-recovery pure engine', () => {
     expect(manifest).toContain(STOKENET_KEY_RES);
     expect(manifest).toContain('cancel_royal_listing');
     expect(manifest).toContain('creator_cancel');
+    expect(manifest).toContain('deposit_batch');
+    expect(manifest).not.toContain('lock_fee');
+  });
+
+  it('recovers Trove Barter v1 creator listings and partner_cancel escrows', async () => {
+    const PARTNER_KEY_RES = 'resource_rdx1n2partnerkey0000000000000000000000000000000000000000';
+    const BARTER_V1_COMP = 'component_rdx1cqbarterv100000000000000000000000000000000000000';
+    const PARTNER_VAULT = 'internal_vault_rdx1partnernft0000000000000000000000000000000000';
+
+    const mockPost = vi.fn(async (path: string, body: Record<string, unknown>) => {
+      if (path === '/stream/transactions') {
+        const filter = (body.affected_global_entities_filter as string[])[0];
+        if (filter === BARTER_KEY_RES) return { items: [{ affected_global_entities: [BARTER_V1_COMP] }] };
+        if (filter === PARTNER_KEY_RES) return { items: [{ affected_global_entities: [BARTER_COMP] }] };
+        return { items: [] };
+      }
+      if (path === '/state/entity/details') {
+        const addresses = body.addresses as string[];
+        return {
+          items: addresses.map((addr) => {
+            if (addr === BARTER_V1_COMP) {
+              return {
+                address: BARTER_V1_COMP,
+                details: {
+                  package_address: TROVE_BARTER_V1_PACKAGE,
+                  blueprint_name: 'Barter',
+                  state: {
+                    fields: [
+                      {
+                        field_name: 'creator_vaults',
+                        entries: [{ key: { value: COL_BARTER_NFT }, value: { value: BARTER_VAULT_NFT } }],
+                      },
+                    ],
+                  },
+                },
+              };
+            }
+            if (addr === BARTER_COMP) {
+              return {
+                address: BARTER_COMP,
+                details: {
+                  package_address: TROVE_BARTER_PACKAGE,
+                  blueprint_name: 'Barter',
+                  state: {
+                    fields: [
+                      {
+                        field_name: 'partner_vaults',
+                        entries: [{ key: { value: COL_SCORPION }, value: { value: PARTNER_VAULT } }],
+                      },
+                    ],
+                  },
+                },
+              };
+            }
+            if (addr === BARTER_VAULT_NFT) {
+              return { address: BARTER_VAULT_NFT, details: { balance: { items: ['#7#'] } } };
+            }
+            if (addr === PARTNER_VAULT) {
+              return { address: PARTNER_VAULT, details: { balance: { items: ['#42#'] } } };
+            }
+            return { address: addr };
+          }),
+        };
+      }
+      return {};
+    }) as unknown as GatewayPost;
+
+    const items = await scanTroveMarketplace(mockPost, ACCOUNT, [BARTER_KEY_RES], true, [PARTNER_KEY_RES]);
+    expect(items).toHaveLength(2);
+    expect(items[0].sharedCallLines).toEqual([`CALL_METHOD Address("${BARTER_V1_COMP}") "creator_cancel";`]);
+    expect(items[1].proofLines[0]).toContain(TROVE_PARTNER_KEY_ID);
+    expect(items[1].sharedCallLines).toEqual([`CALL_METHOD Address("${BARTER_COMP}") "partner_cancel";`]);
+
+    const manifest = buildRecoveryManifest(ACCOUNT, items);
+    expect(manifest).toContain('creator_cancel');
+    expect(manifest).toContain('partner_cancel');
+    expect(manifest).toContain('deposit_batch');
+    expect(manifest).not.toContain('lock_fee');
+  });
+
+  it('recovers Fly Market single listings and bundles for the seller account only', async () => {
+    const OTHER_SELLER = 'account_rdx16xotherseller00000000000000000000000000000000000000';
+    const mockPost = vi.fn(async (path: string, body: Record<string, unknown>) => {
+      if (path === '/state/key-value-store/keys') {
+        if (body.key_value_store_address === FLY_MARKET_LISTINGS_KVS) {
+          return {
+            items: [
+              { key: { programmatic_json: { kind: 'U64', value: '82' } } },
+              { key: { programmatic_json: { kind: 'U64', value: '83' } } },
+            ],
+            next_cursor: null,
+          };
+        }
+        if (body.key_value_store_address === FLY_MARKET_BUNDLES_KVS) {
+          return {
+            items: [{ key: { programmatic_json: { kind: 'U64', value: '5' } } }],
+            next_cursor: null,
+          };
+        }
+      }
+      if (path === '/state/key-value-store/data') {
+        if (body.key_value_store_address === FLY_MARKET_LISTINGS_KVS) {
+          return {
+            entries: [
+              {
+                key: { programmatic_json: { kind: 'U64', value: '82' } },
+                value: {
+                  programmatic_json: {
+                    fields: [
+                      { field_name: 'seller', value: ACCOUNT },
+                      { field_name: 'resource', value: COL_SCORPION },
+                      { field_name: 'local_id', value: '<Viking_11>' },
+                    ],
+                  },
+                },
+              },
+              {
+                key: { programmatic_json: { kind: 'U64', value: '83' } },
+                value: {
+                  programmatic_json: {
+                    fields: [
+                      { field_name: 'seller', value: OTHER_SELLER },
+                      { field_name: 'resource', value: COL_SCORPION },
+                      { field_name: 'local_id', value: '<Viking_99>' },
+                    ],
+                  },
+                },
+              },
+            ],
+          };
+        }
+        if (body.key_value_store_address === FLY_MARKET_BUNDLES_KVS) {
+          return {
+            entries: [
+              {
+                key: { programmatic_json: { kind: 'U64', value: '5' } },
+                value: {
+                  programmatic_json: {
+                    fields: [
+                      { field_name: 'seller', value: ACCOUNT },
+                      {
+                        field_name: 'items',
+                        elements: [
+                          { fields: [{ field_name: 'resource', value: COL_RADLAND }, { field_name: 'local_id', value: '#1#' }] },
+                          { fields: [{ field_name: 'resource', value: COL_RADLAND }, { field_name: 'local_id', value: '#2#' }] },
+                        ],
+                      },
+                    ],
+                  },
+                },
+              },
+            ],
+          };
+        }
+      }
+      return {};
+    }) as unknown as GatewayPost;
+
+    const items = await scanFlyMarket(mockPost, ACCOUNT);
+    expect(items).toHaveLength(2);
+    expect(items[0].market).toBe('fly-market');
+    expect(items[0].ids).toEqual(['<Viking_11>']);
+    expect(items[1].ids).toEqual(['#1#', '#2#']);
+
+    const manifest = buildRecoveryManifest(ACCOUNT, items);
+    expect(manifest).toContain(`CALL_METHOD Address("${FLY_MARKET_COMPONENT}") "cancel" 82u64 Address("${ACCOUNT}");`);
+    expect(manifest).toContain(`CALL_METHOD Address("${FLY_MARKET_COMPONENT}") "cancel_bundle" 5u64 Address("${ACCOUNT}");`);
+    expect(manifest).toContain('deposit_batch');
+    expect(manifest).not.toContain('lock_fee');
+  });
+
+  it('recovers Lemonex listings grouped per collection and chunked under 25 NFTs', async () => {
+    const OTHER_SELLER = 'account_rdx16xotherseller00000000000000000000000000000000000000';
+    const nftKeys = Array.from({ length: 27 }, (_, idx) => ({
+      kind: 'Tuple',
+      fields: [
+        { field_name: 'resource_address', value: COL_XRDEGEN },
+        { field_name: 'local_id', value: `#${idx + 1}#` },
+      ],
+    }));
+
+    const mockPost = vi.fn(async (path: string, body: Record<string, unknown>) => {
+      if (path === '/state/key-value-store/keys' && body.key_value_store_address === LEMONEX_LISTINGS_KVS) {
+        return {
+          items: [
+            ...nftKeys.map((k) => ({ key: { programmatic_json: k } })),
+            {
+              key: {
+                programmatic_json: {
+                  kind: 'Tuple',
+                  fields: [
+                    { field_name: 'resource_address', value: COL_RADLAND },
+                    { field_name: 'local_id', value: '#999#' },
+                  ],
+                },
+              },
+            },
+          ],
+          next_cursor: null,
+        };
+      }
+      if (path === '/state/key-value-store/data' && body.key_value_store_address === LEMONEX_LISTINGS_KVS) {
+        return {
+          entries: [
+            ...nftKeys.map((k) => ({
+              key: { programmatic_json: k },
+              value: { programmatic_json: { fields: [{ field_name: 'seller', value: ACCOUNT }, { field_name: 'price', value: '300' }] } },
+            })),
+            {
+              key: {
+                programmatic_json: {
+                  kind: 'Tuple',
+                  fields: [
+                    { field_name: 'resource_address', value: COL_RADLAND },
+                    { field_name: 'local_id', value: '#999#' },
+                  ],
+                },
+              },
+              value: { programmatic_json: { fields: [{ field_name: 'seller', value: OTHER_SELLER }, { field_name: 'price', value: '50' }] } },
+            },
+          ],
+        };
+      }
+      return {};
+    }) as unknown as GatewayPost;
+
+    const items = await scanLemonex(mockPost, ACCOUNT);
+    expect(items).toHaveLength(2);
+    expect(items[0].market).toBe('lemonex');
+    expect(items[0].ids).toHaveLength(25);
+    expect(items[1].ids).toHaveLength(2);
+
+    const manifest = buildRecoveryManifest(ACCOUNT, items);
+    expect(manifest).toContain(`CALL_METHOD Address("${LEMONEX_COMPONENT}") "delist" Address("${ACCOUNT}") Array<Tuple>(`);
+    expect(manifest).toContain(`NonFungibleGlobalId("${COL_XRDEGEN}:#1#")`);
+    expect(manifest).toContain(`NonFungibleGlobalId("${COL_XRDEGEN}:#27#")`);
+    expect(manifest).not.toContain('#999#');
     expect(manifest).toContain('deposit_batch');
     expect(manifest).not.toContain('lock_fee');
   });

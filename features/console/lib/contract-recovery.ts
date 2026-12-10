@@ -4,8 +4,9 @@
  * `prepare_nft_recovery` (MCP).
  *
  * Supports:
- * - Mainnet: Trove Pro (Outpost), Trove Marketplace (Barter), RadLand (Kaupa),
- *   XRDegen, and Warpie Dropverse.
+ * - Mainnet: Trove Pro (Outpost), Trove Marketplace (Barter v1 & v2, creator &
+ *   partner cancel), RadLand (Kaupa), XRDegen, Warpie Dropverse, Fly Market
+ *   (RunflyMarket), and Lemonex Escrow.
  * - Stokenet: Dynamic discovery of OpenTrader (Trove Pro / Outpost) hubs and
  *   Barter (Trove Marketplace) escrow components.
  *
@@ -29,7 +30,9 @@ export type RecoveryMarketId =
   | 'trove-marketplace'
   | 'radland'
   | 'xrdegen'
-  | 'warpie-dropverse';
+  | 'warpie-dropverse'
+  | 'fly-market'
+  | 'lemonex';
 
 export interface RecoveryMarketInfo {
   id: RecoveryMarketId;
@@ -37,33 +40,9 @@ export interface RecoveryMarketInfo {
   componentOrPackage: string;
 }
 
-export const RECOVERY_MARKETS: RecoveryMarketInfo[] = [
-  {
-    id: 'trove-pro',
-    label: 'Trove Pro (Outpost)',
-    componentOrPackage: 'resource_rdx1nta0wkvuy75ghudsddrgs9nq40zd0mlcg2gxm8dt79l029jwxdv3j3',
-  },
-  {
-    id: 'trove-marketplace',
-    label: 'Trove Marketplace',
-    componentOrPackage: 'package_rdx1p4qc6ghvjrpr8xxuclss6f7956q750xr3j4f56yjrullfsg5h6pp2c',
-  },
-  {
-    id: 'radland',
-    label: 'RadLand',
-    componentOrPackage: 'component_rdx1crrr97xggxxgraf85xkmxdjlnh476z0a00jwv5cjdfrad5ty9xsdk9',
-  },
-  {
-    id: 'xrdegen',
-    label: 'XRDegen',
-    componentOrPackage: 'component_rdx1crs2fxcsqt5gy7yc2hdav9nzjjtycrldvphjthem98ftvdxnamy70q',
-  },
-  {
-    id: 'warpie-dropverse',
-    label: 'Warpie Dropverse',
-    componentOrPackage: 'component_rdx1cqeerur7jrqp2sfznswzyxtk4ejl2ns0uczf93e97jtevfqmu4lf80',
-  },
-];
+interface RecoveryMarketDefinition extends RecoveryMarketInfo {
+  estimatedCostUnits: number;
+}
 
 export const RADLAND_COMPONENT = 'component_rdx1crrr97xggxxgraf85xkmxdjlnh476z0a00jwv5cjdfrad5ty9xsdk9';
 export const RADLAND_PROPOSALS_KVS = 'internal_keyvaluestore_rdx1kq9gj3060ya267wlrfvp6hvkup7efaur496usuql5su6x0rzhcae64';
@@ -75,32 +54,86 @@ export const XRDEGEN_KEY_RESOURCE = 'resource_rdx1ngns9zngdg4c2u7ursj9yxy0ne6jrs
 
 export const TROVE_PRO_KEY_RESOURCE = 'resource_rdx1nta0wkvuy75ghudsddrgs9nq40zd0mlcg2gxm8dt79l029jwxdv3j3';
 export const TROVE_BARTER_PACKAGE = 'package_rdx1p4qc6ghvjrpr8xxuclss6f7956q750xr3j4f56yjrullfsg5h6pp2c';
+export const TROVE_BARTER_V1_PACKAGE = 'package_rdx1p45zmst6qu2zusvdceyqdfukjkw8zrcl43llcclkvest2qu2kne4tc';
+export const TROVE_BARTER_PACKAGES = new Set<string>([TROVE_BARTER_PACKAGE, TROVE_BARTER_V1_PACKAGE]);
 export const TROVE_CREATOR_KEY_ID = '<Trove_Creator_Key>';
+export const TROVE_PARTNER_KEY_ID = '<Trove_Partner_Key>';
 
 export const WARPIE_COMPONENT = 'component_rdx1cqeerur7jrqp2sfznswzyxtk4ejl2ns0uczf93e97jtevfqmu4lf80';
 export const WARPIE_DROPS_KVS = 'internal_keyvaluestore_rdx1kpxul7ssmql4405uqg2d9vytyqmuuzg3d0rnw5ehaxfppn2upuf25u';
 export const WARPIE_CLAIMS_KVS = 'internal_keyvaluestore_rdx1kqztxe4x5tcgaft7fdje8prnlw4hc63q8dd672v7kl30gtgujp9lw6';
 
+export const FLY_MARKET_COMPONENT = 'component_rdx1crqxdzr7ktz3vjfxsnt6mhps80fdnsee7wezy3v6lhea0uf3f803ce';
+export const FLY_MARKET_LISTINGS_KVS = 'internal_keyvaluestore_rdx1kp53cc7yn95wm5mtm336kq6raesr47srxawvkzqq7udj34a02pccgy';
+export const FLY_MARKET_BUNDLES_KVS = 'internal_keyvaluestore_rdx1kp7rznneagxjnjzvd42su0ptaa3xnqg4txc7yzg6j5kjx3l2qzvvvt';
+
+export const LEMONEX_COMPONENT = 'component_rdx1cq8s6frpjz8n8xyuauuur5zgxcr90uh270tl0aa3433mksdtuhx3y6';
+export const LEMONEX_LISTINGS_KVS = 'internal_keyvaluestore_rdx1krkaymefsaxtzdd7fcdxwvxx7hwh0mzj9gpcuvxpgk4lmx9jt29j4e';
+
+const RECOVERY_MARKET_REGISTRY: readonly RecoveryMarketDefinition[] = [
+  {
+    id: 'trove-pro',
+    label: 'Trove Pro (Outpost)',
+    componentOrPackage: TROVE_PRO_KEY_RESOURCE,
+    estimatedCostUnits: 8_000_000,
+  },
+  {
+    id: 'trove-marketplace',
+    label: 'Trove Marketplace',
+    componentOrPackage: TROVE_BARTER_PACKAGE,
+    estimatedCostUnits: 4_000_000,
+  },
+  {
+    id: 'radland',
+    label: 'RadLand',
+    componentOrPackage: RADLAND_COMPONENT,
+    estimatedCostUnits: 5_000_000,
+  },
+  {
+    id: 'xrdegen',
+    label: 'XRDegen',
+    componentOrPackage: XRDEGEN_COMPONENT,
+    estimatedCostUnits: 4_000_000,
+  },
+  {
+    id: 'warpie-dropverse',
+    label: 'Warpie Dropverse',
+    componentOrPackage: WARPIE_COMPONENT,
+    estimatedCostUnits: 14_000_000,
+  },
+  {
+    id: 'fly-market',
+    label: 'Fly Market',
+    componentOrPackage: FLY_MARKET_COMPONENT,
+    estimatedCostUnits: 7_000_000,
+  },
+  {
+    id: 'lemonex',
+    label: 'Lemonex',
+    componentOrPackage: LEMONEX_COMPONENT,
+    estimatedCostUnits: 10_000_000,
+  },
+];
+
+export const RECOVERY_MARKETS: RecoveryMarketInfo[] = RECOVERY_MARKET_REGISTRY.map(
+  ({ id, label, componentOrPackage }) => ({ id, label, componentOrPackage }),
+);
+
+export const ALL_RECOVERY_MARKET_IDS: readonly RecoveryMarketId[] = RECOVERY_MARKET_REGISTRY.map((m) => m.id);
+
 const MAX_WARPIE_NFTS_PER_ITEM = 50;
+const MAX_LEMONEX_NFTS_PER_ITEM = 25;
 const BASE_TX_COST = 4_000_000;
 const BATCH_COST_BUDGET = 70_000_000;
 export const MAX_COST_UNITS = 85_000_000;
 
-const MARKET_COST_ESTIMATE: Record<RecoveryMarketId, number> = {
-  radland: 5_000_000,
-  'trove-pro': 8_000_000,
-  'trove-marketplace': 4_000_000,
-  xrdegen: 4_000_000,
-  'warpie-dropverse': 14_000_000,
-};
+const MARKET_COST_ESTIMATE: Record<RecoveryMarketId, number> = Object.fromEntries(
+  RECOVERY_MARKET_REGISTRY.map((m) => [m.id, m.estimatedCostUnits]),
+) as Record<RecoveryMarketId, number>;
 
-const MARKET_LABEL: Record<RecoveryMarketId, string> = {
-  'trove-pro': 'Trove Pro (Outpost)',
-  'trove-marketplace': 'Trove Marketplace',
-  radland: 'RadLand',
-  xrdegen: 'XRDegen',
-  'warpie-dropverse': 'Warpie Dropverse',
-};
+const MARKET_LABEL: Record<RecoveryMarketId, string> = Object.fromEntries(
+  RECOVERY_MARKET_REGISTRY.map((m) => [m.id, m.label]),
+) as Record<RecoveryMarketId, string>;
 
 export interface RadlandIndex {
   stateVersion: number;
@@ -303,6 +336,15 @@ async function fetchKvsAllKeys(
   } while (cursor);
 
   return keys;
+}
+
+async function fetchKvsAllEntries(
+  post: GatewayPost,
+  kvsAddress: string,
+): Promise<Array<{ key?: { programmatic_json?: SborField }; value?: { programmatic_json?: SborField } }>> {
+  const keys = await fetchKvsAllKeys(post, kvsAddress);
+  if (keys.length === 0) return [];
+  return fetchKvsDataBatch(post, kvsAddress, keys as Array<Record<string, unknown>>);
 }
 
 async function fetchVaultNftIds(
@@ -559,17 +601,28 @@ export async function scanTroveProDynamic(
   return allItems;
 }
 
+interface BarterCancelCandidate {
+  component: string;
+  keyResource: string;
+  role: 'creator' | 'partner';
+}
+
 export async function scanTroveMarketplace(
   post: GatewayPost,
   account: string,
   creatorKeyResources: string[],
   requireMainnetPackage = true,
+  partnerKeyResources: string[] = [],
 ): Promise<RecoveryItem[]> {
-  if (creatorKeyResources.length === 0) return [];
+  const roleLookups: Array<{ keyResource: string; role: 'creator' | 'partner' }> = [
+    ...creatorKeyResources.map((keyResource) => ({ keyResource, role: 'creator' as const })),
+    ...partnerKeyResources.map((keyResource) => ({ keyResource, role: 'partner' as const })),
+  ];
+  if (roleLookups.length === 0) return [];
 
-  const candidateToKey = new Map<string, string>();
+  const candidateByKey = new Map<string, BarterCancelCandidate>();
   await Promise.all(
-    creatorKeyResources.map(async (keyResource) => {
+    roleLookups.map(async ({ keyResource, role }) => {
       const stream = await post<{
         items?: Array<{ affected_global_entities?: string[] }>;
       }>('/stream/transactions', {
@@ -580,31 +633,49 @@ export async function scanTroveMarketplace(
       });
       const affected = stream.items?.[0]?.affected_global_entities ?? [];
       for (const addr of affected) {
-        if (addr.startsWith('component_') && !candidateToKey.has(addr)) {
-          candidateToKey.set(addr, keyResource);
+        const mapKey = `${role}:${addr}`;
+        if (addr.startsWith('component_') && !candidateByKey.has(mapKey)) {
+          candidateByKey.set(mapKey, { component: addr, keyResource, role });
         }
       }
     }),
   );
 
-  if (candidateToKey.size === 0) return [];
+  if (candidateByKey.size === 0) return [];
 
-  const components = await fetchEntityDetailsBatch(post, [...candidateToKey.keys()], false);
-  const vaultsToRead: Array<{ component: string; keyResource: string; resource: string; vault: string }> = [];
+  const uniqueComponents = [...new Set([...candidateByKey.values()].map((c) => c.component))];
+  const components = await fetchEntityDetailsBatch(post, uniqueComponents, false);
+  const compByAddress = new Map(components.map((c) => [c.address, c]));
 
-  for (const comp of components) {
-    const packageOk = !requireMainnetPackage || comp.details?.package_address === TROVE_BARTER_PACKAGE;
+  const vaultsToRead: Array<{
+    component: string;
+    keyResource: string;
+    role: 'creator' | 'partner';
+    resource: string;
+    vault: string;
+  }> = [];
+
+  for (const cand of candidateByKey.values()) {
+    const comp = compByAddress.get(cand.component);
+    if (!comp) continue;
+    const pkg = comp.details?.package_address ?? '';
+    const packageOk = !requireMainnetPackage || TROVE_BARTER_PACKAGES.has(pkg);
     if (!packageOk || comp.details?.blueprint_name !== 'Barter') {
       continue;
     }
-    const keyResource = candidateToKey.get(comp.address);
-    if (!keyResource) continue;
-    const creatorVaults = fieldsByName(comp.details?.state?.fields).creator_vaults;
-    for (const entry of creatorVaults?.entries ?? []) {
+    const vaultMapField = cand.role === 'creator' ? 'creator_vaults' : 'partner_vaults';
+    const vaultsField = fieldsByName(comp.details?.state?.fields)[vaultMapField];
+    for (const entry of vaultsField?.entries ?? []) {
       const resource = String(entry.key?.value ?? '');
       const vault = String(entry.value?.value ?? '');
       if (resource && vault) {
-        vaultsToRead.push({ component: comp.address, keyResource, resource, vault });
+        vaultsToRead.push({
+          component: comp.address,
+          keyResource: cand.keyResource,
+          role: cand.role,
+          resource,
+          vault,
+        });
       }
     }
   }
@@ -627,19 +698,23 @@ export async function scanTroveMarketplace(
     const hasFungible = !hasNfts && Number(fungibleAmt) > 0;
     if (!hasNfts && !hasFungible) continue;
 
+    const keyId = v.role === 'creator' ? TROVE_CREATOR_KEY_ID : TROVE_PARTNER_KEY_ID;
+    const cancelMethod = v.role === 'creator' ? 'creator_cancel' : 'partner_cancel';
+    const keyPrefix = v.role === 'creator' ? 'barter' : 'barter-partner';
+
     items.push({
-      key: `barter:${v.component}:${v.resource}`,
+      key: `${keyPrefix}:${v.component}:${v.resource}`,
       market: 'trove-marketplace',
       marketLabel: MARKET_LABEL['trove-marketplace'],
       resource: v.resource,
       ids: nftIds,
       ...(hasFungible ? { fungibleAmount: String(fungibleAmt) } : {}),
       recipientAccount: account,
-      groupKey: `barter:${v.component}`,
+      groupKey: `${keyPrefix}:${v.component}`,
       proofLines: [
-        `CALL_METHOD Address("${account}") "create_proof_of_non_fungibles" Address("${v.keyResource}") Array<NonFungibleLocalId>(NonFungibleLocalId("${TROVE_CREATOR_KEY_ID}"));`,
+        `CALL_METHOD Address("${account}") "create_proof_of_non_fungibles" Address("${v.keyResource}") Array<NonFungibleLocalId>(NonFungibleLocalId("${keyId}"));`,
       ],
-      sharedCallLines: [`CALL_METHOD Address("${v.component}") "creator_cancel";`],
+      sharedCallLines: [`CALL_METHOD Address("${v.component}") "${cancelMethod}";`],
       lines: [],
       returnsToWorktop: true,
     });
@@ -829,10 +904,8 @@ export async function scanWarpieDropverse(
   post: GatewayPost,
   account: string,
 ): Promise<RecoveryItem[]> {
-  const dropKeys = await fetchKvsAllKeys(post, WARPIE_DROPS_KVS);
-  if (dropKeys.length === 0) return [];
-
-  const dropEntries = await fetchKvsDataBatch(post, WARPIE_DROPS_KVS, dropKeys as Array<Record<string, unknown>>);
+  const dropEntries = await fetchKvsAllEntries(post, WARPIE_DROPS_KVS);
+  if (dropEntries.length === 0) return [];
   const drops = dropEntries
     .map((entry) => {
       const fields = fieldsByName(entry.value?.programmatic_json?.fields);
@@ -947,6 +1020,133 @@ export async function scanWarpieDropverse(
   return items;
 }
 
+export async function scanFlyMarket(
+  post: GatewayPost,
+  account: string,
+): Promise<RecoveryItem[]> {
+  const [listingEntries, bundleEntries] = await Promise.all([
+    fetchKvsAllEntries(post, FLY_MARKET_LISTINGS_KVS),
+    fetchKvsAllEntries(post, FLY_MARKET_BUNDLES_KVS),
+  ]);
+
+  const items: RecoveryItem[] = [];
+
+  for (const entry of listingEntries) {
+    const fields = fieldsByName(entry.value?.programmatic_json?.fields);
+    if (String(fields.seller?.value ?? '') !== account) continue;
+    const listingId = String(entry.key?.programmatic_json?.value ?? '');
+    const resource = String(fields.resource?.value ?? '');
+    const localId = String(fields.local_id?.value ?? '');
+    if (!listingId || !resource || !localId) continue;
+
+    items.push({
+      key: `fly-market:listing:${listingId}`,
+      market: 'fly-market',
+      marketLabel: MARKET_LABEL['fly-market'],
+      resource,
+      ids: [localId],
+      recipientAccount: account,
+      proofLines: [],
+      lines: [
+        `CALL_METHOD Address("${FLY_MARKET_COMPONENT}") "cancel" ${listingId}u64 Address("${account}");`,
+      ],
+      returnsToWorktop: true,
+    });
+  }
+
+  for (const entry of bundleEntries) {
+    const fields = fieldsByName(entry.value?.programmatic_json?.fields);
+    if (String(fields.seller?.value ?? '') !== account) continue;
+    const bundleId = String(entry.key?.programmatic_json?.value ?? '');
+    if (!bundleId) continue;
+
+    // Group bundled NFTs by resource so each resource appears clearly in the UI
+    // while sharing a single `cancel_bundle` call via `groupKey`.
+    const byResource = new Map<string, string[]>();
+    const rawItems = fields.items?.elements ?? fields.nfts?.elements ?? [];
+    for (const el of rawItems) {
+      const elFields = fieldsByName(el.fields);
+      const res = String(elFields.resource?.value ?? elFields.resource_address?.value ?? el.fields?.[0]?.value ?? '');
+      const lid = String(elFields.local_id?.value ?? el.fields?.[1]?.value ?? '');
+      if (res && lid) {
+        const list = byResource.get(res) ?? [];
+        list.push(lid);
+        byResource.set(res, list);
+      }
+    }
+
+    for (const [resource, ids] of byResource) {
+      items.push({
+        key: `fly-market:bundle:${bundleId}:${resource}`,
+        market: 'fly-market',
+        marketLabel: MARKET_LABEL['fly-market'],
+        resource,
+        ids,
+        recipientAccount: account,
+        groupKey: `fly-market:bundle:${bundleId}`,
+        proofLines: [],
+        sharedCallLines: [
+          `CALL_METHOD Address("${FLY_MARKET_COMPONENT}") "cancel_bundle" ${bundleId}u64 Address("${account}");`,
+        ],
+        lines: [],
+        returnsToWorktop: true,
+      });
+    }
+  }
+
+  return items;
+}
+
+export async function scanLemonex(
+  post: GatewayPost,
+  account: string,
+): Promise<RecoveryItem[]> {
+  const entries = await fetchKvsAllEntries(post, LEMONEX_LISTINGS_KVS);
+  if (entries.length === 0) return [];
+
+  const idsByResource = new Map<string, string[]>();
+  for (const entry of entries) {
+    const fields = fieldsByName(entry.value?.programmatic_json?.fields);
+    if (String(fields.seller?.value ?? '') !== account) continue;
+    const keyFields = fieldsByName(entry.key?.programmatic_json?.fields);
+    const resource = String(
+      keyFields.resource_address?.value ?? entry.key?.programmatic_json?.fields?.[0]?.value ?? '',
+    );
+    const localId = String(
+      keyFields.local_id?.value ?? entry.key?.programmatic_json?.fields?.[1]?.value ?? '',
+    );
+    if (!resource || !localId) continue;
+
+    const list = idsByResource.get(resource) ?? [];
+    list.push(localId);
+    idsByResource.set(resource, list);
+  }
+
+  const items: RecoveryItem[] = [];
+  for (const [resource, ids] of idsByResource) {
+    chunkArray(ids, MAX_LEMONEX_NFTS_PER_ITEM).forEach((chunk, idx) => {
+      const globalIdsExpr = chunk
+        .map((id) => `NonFungibleGlobalId("${resource}:${id}")`)
+        .join(', ');
+      items.push({
+        key: `lemonex:${resource}:${idx}`,
+        market: 'lemonex',
+        marketLabel: MARKET_LABEL.lemonex,
+        resource,
+        ids: chunk,
+        recipientAccount: account,
+        proofLines: [],
+        lines: [
+          `CALL_METHOD Address("${LEMONEX_COMPONENT}") "delist" Address("${account}") Array<Tuple>(${globalIdsExpr});`,
+        ],
+        returnsToWorktop: true,
+      });
+    });
+  }
+
+  return items;
+}
+
 /* ─── Unified Scan & Metadata ─────────────────────────────────────────────── */
 
 function getMetaString(item: EntityDetailsItem, key: string): string {
@@ -975,11 +1175,18 @@ export async function scanRecoverableAssets(
   const enabled = new Set<RecoveryMarketId>(
     options.markets && options.markets.length > 0
       ? options.markets
-      : ['trove-pro', 'trove-marketplace', 'radland', 'xrdegen', 'warpie-dropverse'],
+      : ALL_RECOVERY_MARKET_IDS,
   );
 
   const accountNfts = await fetchAccountNonFungibles(post, account);
   const idsByResource = new Map(accountNfts.map((c) => [c.resourceAddress, c.ids]));
+
+  const creatorKeyResources = accountNfts
+    .filter((c) => c.ids.includes(TROVE_CREATOR_KEY_ID))
+    .map((c) => c.resourceAddress);
+  const partnerKeyResources = accountNfts
+    .filter((c) => c.ids.includes(TROVE_PARTNER_KEY_ID))
+    .map((c) => c.resourceAddress);
 
   const tasks: Array<{ market: RecoveryMarketId; run: Promise<RecoveryItem[]> }> = [];
   if (network === 'mainnet') {
@@ -990,12 +1197,9 @@ export async function scanRecoverableAssets(
       });
     }
     if (enabled.has('trove-marketplace')) {
-      const creatorKeyResources = accountNfts
-        .filter((c) => c.ids.includes(TROVE_CREATOR_KEY_ID))
-        .map((c) => c.resourceAddress);
       tasks.push({
         market: 'trove-marketplace',
-        run: scanTroveMarketplace(post, account, creatorKeyResources, true),
+        run: scanTroveMarketplace(post, account, creatorKeyResources, true, partnerKeyResources),
       });
     }
     if (enabled.has('radland')) {
@@ -1016,6 +1220,18 @@ export async function scanRecoverableAssets(
         run: scanWarpieDropverse(post, account),
       });
     }
+    if (enabled.has('fly-market')) {
+      tasks.push({
+        market: 'fly-market',
+        run: scanFlyMarket(post, account),
+      });
+    }
+    if (enabled.has('lemonex')) {
+      tasks.push({
+        market: 'lemonex',
+        run: scanLemonex(post, account),
+      });
+    }
   } else {
     // Stokenet: dynamic protocol discovery for OpenTrader (Outpost / Trove Pro) and Barter (Trove Marketplace).
     if (enabled.has('trove-pro')) {
@@ -1025,12 +1241,9 @@ export async function scanRecoverableAssets(
       });
     }
     if (enabled.has('trove-marketplace')) {
-      const creatorKeyResources = accountNfts
-        .filter((c) => c.ids.includes(TROVE_CREATOR_KEY_ID))
-        .map((c) => c.resourceAddress);
       tasks.push({
         market: 'trove-marketplace',
-        run: scanTroveMarketplace(post, account, creatorKeyResources, false),
+        run: scanTroveMarketplace(post, account, creatorKeyResources, false, partnerKeyResources),
       });
     }
   }

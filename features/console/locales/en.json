@@ -1359,10 +1359,10 @@
       },
       "nft-recovery": {
         "title": "Recover Assets from Contracts",
-        "description": "Recover NFTs, tokens and unclaimed earnings left inside dormant marketplace contracts on Radix (Trove Pro, Trove Marketplace, RadLand, XRDegen and Warpie Dropverse) with 0% platform fee on Mainnet and Stokenet.",
+        "description": "Recover NFTs, tokens and unclaimed earnings left inside marketplace contracts on Radix (Trove Pro, Trove Marketplace, RadLand, XRDegen, Warpie Dropverse, Fly Market and Lemonex) with 0% platform fee on Mainnet and Stokenet.",
         "guide": {
           "guideTitle": "Guide: Recover Assets from Contracts",
-          "guideDescription": "Older Radix NFT marketplaces such as Trove Pro (Outpost), Trove Marketplace (Barter), RadLand, XRDegen and Warpie Dropverse still hold user assets inside their on-ledger components even when their frontends go offline. Because your account holds the key NFT, membership card or creator badge, this tool inspects those contracts live on Mainnet or Stokenet and builds safe batched manifests to return your assets directly to your wallet with 0% platform fee.",
+          "guideDescription": "Radix NFT marketplaces such as Trove Pro (Outpost), Trove Marketplace (Barter v1 & v2), RadLand, XRDegen, Warpie Dropverse, Fly Market and Lemonex hold user assets inside their on-ledger components even if their frontends go offline. Because your account holds the key NFT, membership card, creator badge or seller ownership, this tool inspects those contracts live on Mainnet or Stokenet and builds safe batched manifests to return your assets directly to your wallet with 0% platform fee.",
           "guideSteps": [
             "1. Pick one of your connected accounts or paste any account address on the active network — scanning starts automatically.",
             "2. The scanner queries supported marketplace contracts and groups every recoverable NFT, token or XRD payout by collection.",
@@ -1378,7 +1378,7 @@
             },
             {
               "label": "Marketplace filter",
-              "description": "Supported protocols: Trove Pro (Outpost), Trove Marketplace (Barter), RadLand (Kaupa), XRDegen and Warpie Dropverse.",
+              "description": "Supported protocols: Trove Pro (Outpost), Trove Marketplace (Barter v1 & v2), RadLand (Kaupa), XRDegen, Warpie Dropverse, Fly Market and Lemonex.",
               "example": "Trove Pro (Outpost)"
             }
           ],
@@ -6201,7 +6201,7 @@
         "zeroFeeNotice": "0% platform fee: you only pay standard Radix network fees.",
         "resultsTitle": "Recoverable assets for {account}",
         "resultsTitleEmpty": "Recoverable assets",
-        "resultsHint": "Legacy contracts on Mainnet (Trove Pro, Trove Marketplace, RadLand, XRDegen, Warpie Dropverse) and Stokenet OpenTrader / Barter hubs are scanned live.",
+        "resultsHint": "Mainnet contracts (Trove Pro, Trove Marketplace v1/v2, RadLand, XRDegen, Warpie Dropverse, Fly Market, Lemonex) and Stokenet OpenTrader / Barter hubs are scanned live.",
         "filterAll": "All markets",
         "selectAll": "Select all",
         "clearSelection": "Clear",
