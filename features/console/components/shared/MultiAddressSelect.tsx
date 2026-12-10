@@ -37,6 +37,10 @@ interface MultiAddressSelectProps {
   suggestions?: Array<{ address: string; label: string; description?: string }>;
   /** The suggestions are still loading: their place is held, so the field below does not jump when they arrive. */
   suggestionsLoading?: boolean;
+  /** Optional account whose touched pools/lockers are also scanned in the "+" popup. */
+  account?: string | null;
+  /** Pick at most one address: suggestions and the "+" popup select in one click instead of multi-selecting. */
+  single?: boolean;
   placeholder: string;
   disabled?: boolean;
 }
@@ -49,18 +53,22 @@ interface MultiAddressSelectProps {
  * moment it is unticked. Picks the toggles do not show appear as chips, and
  * every pick is a card in the view, removable from there too.
  */
-export function MultiAddressSelect({ label, kind, values, onChange, suggestions = [], suggestionsLoading = false, placeholder, disabled }: MultiAddressSelectProps) {
+export function MultiAddressSelect({ label, kind, values, onChange, suggestions = [], suggestionsLoading = false, account, single = false, placeholder, disabled }: MultiAddressSelectProps) {
   const { activeNetwork } = useRadixWallet();
   const [draft, setDraft] = useState('');
   const L = useConsoleDictionary().multiAddressSelect;
-  const full = values.length >= MAX_SELECTED;
+  const full = !single && values.length >= MAX_SELECTED;
 
 
   const type = (value: string) => {
     const address = value.trim();
     // Added the moment it is whole and on this network; a wrong network stays in the field, flagged.
     if (isComplete(address, kind) && networkOfAddress(address) === activeNetwork && !full) {
-      if (!values.includes(address)) onChange([...values, address]);
+      if (single) {
+        if (values[0] !== address) onChange([address]);
+      } else if (!values.includes(address)) {
+        onChange([...values, address]);
+      }
       setDraft('');
       return;
     }
@@ -100,7 +108,22 @@ export function MultiAddressSelect({ label, kind, values, onChange, suggestions 
           ))}
         </div>
       )}
-      {suggestions.length > 0 && (
+      {suggestions.length > 0 && (single ? (
+        <OptionButtons
+          layout="grid"
+          className="sm:grid-cols-2"
+          size="sm"
+          options={suggestions.map((s) => ({
+            value: s.address,
+            label: s.label,
+            description: s.description,
+            title: s.address,
+          }))}
+          value={values[0] ?? null}
+          onChange={(next) => onChange([next])}
+          disabled={disabled}
+        />
+      ) : (
         <OptionButtons
           multiple
           layout="grid"
@@ -120,17 +143,18 @@ export function MultiAddressSelect({ label, kind, values, onChange, suggestions 
           }
           disabled={disabled}
         />
-      )}
+      ))}
       <AddressField
         categories={[kind]}
+        pickerAccount={account}
         value={draft}
         onChange={type}
         placeholder={placeholder}
-        hint={full ? fullHint : L.hint}
-        reserveMessage
+        hint={single ? undefined : full ? fullHint : L.hint}
+        reserveMessage={!single}
         disabled={disabled}
         pickerSelected={values}
-        onPickerConfirm={(next) => onChange(next.slice(0, MAX_SELECTED))}
+        onPickerConfirm={single ? undefined : (next) => onChange(next.slice(0, MAX_SELECTED))}
       />
       {others.length > 0 && (
         <ul className="flex flex-wrap gap-2">

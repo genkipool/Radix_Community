@@ -176,18 +176,19 @@ export function AddressPickerButton({
   // dozen KB in all. Network-wide activity comes from the server below.
   // The account-specific lists below also keep their last answer in the
   // browser: it shows at once on the next visit and is replaced right away.
-  const ledgerKey = ['console-ledger-entities', activeNetwork, accountAddresses.join(',')];
+  const ledgerAccounts = [...new Set([...scopedAccounts, ...accountAddresses])];
+  const ledgerKey = ['console-ledger-entities', activeNetwork, ledgerAccounts.join(',')];
   const { data: ledgerAll, isFetching: ledgerLoading } = useQuery({
     queryKey: ledgerKey,
     ...browserCopyOptions<LedgerEntity[]>(ledgerKey),
-    enabled: load && ledgerKinds.length > 0 && accountAddresses.length > 0,
+    enabled: load && ledgerKinds.length > 0 && ledgerAccounts.length > 0,
     staleTime: 30 * 60_000,
     retry: false,
     queryFn: async () => {
       const found = await findLedgerEntities((path, body) => gatewayPost(activeNetwork, path, body), {
-        accounts: accountAddresses,
+        accounts: ledgerAccounts,
         kinds: LEDGER_KINDS,
-        accountPages: 1,
+        accountPages: 3,
         networkPages: 0,
       });
       writeBrowserCopy(ledgerKey, found);
@@ -206,6 +207,18 @@ export function AddressPickerButton({
       const res = await fetch(`/api/console/recent-pools?network=${activeNetwork}`);
       if (!res.ok) throw new Error(`recent pools: ${res.status}`);
       return ((await res.json()) as { pools: [address: string, name: string][] }).pools;
+    },
+  });
+  // Existing AccountLockers on the network (recent stream + known ecosystem lockers).
+  const { data: recentLockers, isFetching: recentLockersLoading } = useQuery({
+    queryKey: ['console-recent-lockers', activeNetwork],
+    enabled: load && accepts('locker'),
+    staleTime: 10 * 60_000,
+    retry: false,
+    queryFn: async () => {
+      const res = await fetch(`/api/console/recent-lockers?network=${activeNetwork}`);
+      if (!res.ok) throw new Error(`recent lockers: ${res.status}`);
+      return ((await res.json()) as { lockers: [address: string, name: string][] }).lockers;
     },
   });
   const { data: knownPools, isFetching: knownLoading } = useQuery({
@@ -250,7 +263,7 @@ export function AddressPickerButton({
     sendableOnly && load ? [...(holdings?.fungibles ?? []), ...(holdings?.nonFungibles ?? [])].map((r) => r.resourceAddress) : [],
     activeNetwork,
   );
-  const loading = holdingsLoading || ledgerLoading || recentLoading || knownLoading || validatorsLoading || myValidatorsLoading;
+  const loading = holdingsLoading || ledgerLoading || recentLoading || recentLockersLoading || knownLoading || validatorsLoading || myValidatorsLoading;
 
   // Earlier sources win when an address shows up in several.
   const options: PickerOption[] = [];
@@ -315,6 +328,11 @@ export function AddressPickerButton({
       .filter(([address]) => !ledger?.some((e) => e.address === address))
       .forEach(([address, label]) => add({ address, label, source: 'network', category: 'pool' }));
   }
+  if (accepts('locker')) {
+    (recentLockers ?? [])
+      .filter(([address]) => !ledger?.some((e) => e.address === address))
+      .forEach(([address, label]) => add({ address, label, source: 'network', category: 'locker' }));
+  }
   (accepts('validator') ? validators ?? [] : []).forEach((v) =>
     add({
       address: v.address,
@@ -346,7 +364,7 @@ export function AddressPickerButton({
     ociswap: accepts('pool') && activeNetwork === 'mainnet',
     defiplaza: accepts('pool') && activeNetwork === 'mainnet',
     reddicks: accepts('pool') && activeNetwork === 'mainnet',
-    network: accepts('pool'),
+    network: accepts('pool') || accepts('locker'),
     validators: accepts('validator'),
   };
   const sourceLoading: Record<(typeof SOURCES)[number], boolean> = {
@@ -357,7 +375,7 @@ export function AddressPickerButton({
     ociswap: accepts('pool') && knownLoading,
     defiplaza: accepts('pool') && knownLoading,
     reddicks: accepts('pool') && knownLoading,
-    network: accepts('pool') && recentLoading,
+    network: (accepts('pool') && recentLoading) || (accepts('locker') && recentLockersLoading),
     validators: accepts('validator') && validatorsLoading,
   };
   const counts: Array<readonly [Exclude<Tab, 'all'>, number]> = byKind
