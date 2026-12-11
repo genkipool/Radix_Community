@@ -79,11 +79,9 @@ export function ExplorerEntityCard({
     const name = getMeta('name');
     const iconUrl = getMeta('icon_url');
 
-    const [summaryTab, ...restSharedTabs] = getTabsForEntity(address, tt, {
-        hasNfts: (entityData?.non_fungible_resources?.items?.length ?? 0) > 0,
-    });
-    const fundsTab = restSharedTabs.find((tab) => tab.key === 'funds');
-    const trailingTabs = restSharedTabs.filter((tab) => tab.key !== 'funds');
+    const hasNfts = (entityData?.non_fungible_resources?.items?.length ?? 0) > 0;
+    const hasBalances = ((entityData?.fungible_resources?.items?.length ?? 0) + (entityData?.non_fungible_resources?.items?.length ?? 0)) > 0;
+    const [summaryTab, ...sharedTabs] = getTabsForEntity(address, tt, { hasNfts, hasBalances });
     const configEntries = getConfigEntries((entityData?.details as Record<string, unknown>)?.role_assignments, tt);
     const sharedRender: Record<string, () => React.ReactNode> = {
         funds: () => (
@@ -149,9 +147,8 @@ export function ExplorerEntityCard({
                 />
             ),
         },
-        ...(fundsTab ? [{ ...fundsTab, render: sharedRender.funds }] : []),
         ...extraTabs,
-        ...trailingTabs.map((tab) => ({ ...tab, render: sharedRender[tab.key] ?? (() => null) })),
+        ...sharedTabs.map((tab) => ({ ...tab, render: sharedRender[tab.key] ?? (() => null) })),
     ];
 
     return (

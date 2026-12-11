@@ -254,7 +254,7 @@ function HolderRow({
                 </div>
             </div>
             {expanded && (
-                <div className="mt-2.5 pl-2 border-l-2 border-[var(--color-primary)]/30">
+                <div className="mt-2 pt-2 border-t border-[var(--color-card-border)]/40">
                     <Suspense fallback={<p className="text-xs text-[var(--color-text-muted)]">{fundsText?.loading}</p>}>
                         <LazyExpandableEntityBadge
                             address={holder.address}
@@ -264,6 +264,7 @@ function HolderRow({
                             onCopy={onCopy}
                             tt={tt}
                             defaultExpanded
+                            frameless
                         />
                     </Suspense>
                 </div>

@@ -106,7 +106,7 @@ function Row({ row, side, max, total, tokenSymbol, hint, network, locale, text, 
                 </div>
             </div>
             {expanded && (
-                <div className="mt-2.5 pl-2 border-l-2 border-[var(--color-primary)]/30">
+                <div className="mt-2 pt-2 border-t border-[var(--color-card-border)]/40">
                     <Suspense fallback={<FundsFlowLoading text={text} />}>
                         <LazyExpandableEntityBadge
                             address={row.address}
@@ -116,6 +116,7 @@ function Row({ row, side, max, total, tokenSymbol, hint, network, locale, text, 
                             onCopy={onCopy}
                             tt={tt}
                             defaultExpanded
+                            frameless
                         />
                     </Suspense>
                 </div>
@@ -148,7 +149,7 @@ function Row({ row, side, max, total, tokenSymbol, hint, network, locale, text, 
                         </span>
                     </p>
                     {hubExpanded && hint.hub && (
-                        <div className="pl-2 border-l-2 border-[var(--color-primary)]/30">
+                        <div className="pt-2 border-t border-[var(--color-card-border)]/40">
                             <Suspense fallback={<FundsFlowLoading text={text} />}>
                                 <LazyExpandableEntityBadge
                                     address={hint.hub}
@@ -158,6 +159,7 @@ function Row({ row, side, max, total, tokenSymbol, hint, network, locale, text, 
                                     onCopy={onCopy}
                                     tt={tt}
                                     defaultExpanded
+                                    frameless
                                 />
                             </Suspense>
                         </div>

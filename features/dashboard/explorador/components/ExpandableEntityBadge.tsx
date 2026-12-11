@@ -89,6 +89,8 @@ interface ExpandableEntityBadgeProps {
     variant?: 'default' | 'resource-card' | 'transfer-card';
     /** Start with the detail panel expanded (used when opened inline from another list). */
     defaultExpanded?: boolean;
+    /** Omit the outer bordered box and duplicate header bar (render tabs/panel directly). */
+    frameless?: boolean;
 }
 
 /* ─── Helpers ───────────────────────────────────────── */
@@ -97,7 +99,7 @@ interface ExpandableEntityBadgeProps {
 export function getTabsForEntity(
     prefix: string,
     tt?: Partial<TranslationsT['dashboard']['transactions']> & { account_summary?: AccountRewardsCsvModalDict },
-    opts?: { hasNfts?: boolean },
+    opts?: { hasNfts?: boolean; hasBalances?: boolean },
 ): { key: EntityTab; label: string; tooltip?: string }[] {
     const isAccountAddr = prefix.startsWith('account_');
     const accT = tt?.account_summary;
@@ -130,10 +132,6 @@ export function getTabsForEntity(
         label: accT?.transactions_tab || 'Transactions',
         tooltip: tt?.tab_transactions_tooltip
     };
-
-    if (!isAccountAddr && supportsFundsFlow(prefix)) {
-        base.push(fundsTab);
-    }
 
     if (isAccountAddr) {
         base.push({
@@ -173,8 +171,14 @@ export function getTabsForEntity(
             base.push(tokensTab);
             if (opts?.hasNfts) base.push(nftsTab);
         }
-        if (supportsEntityTransactions(prefix)) {
+        // Only show Transactions on non-accounts when the entity can have balance amounts.
+        const showTx = supportsEntityTransactions(prefix) && opts?.hasBalances !== false;
+        if (showTx) {
             base.push(transactionsTab);
+        }
+        // Always place Funds flow immediately to the right of Transactions (when present).
+        if (supportsFundsFlow(prefix)) {
+            base.push(fundsTab);
         }
     }
 
@@ -237,6 +241,7 @@ export function ExpandableEntityBadge({
     currentEpoch,
     variant = 'default',
     defaultExpanded = false,
+    frameless = false,
 }: ExpandableEntityBadgeProps) {
     const [expanded, setExpanded] = useState(defaultExpanded);
     const [activeTab, setActiveTab] = useState<EntityTab>('summary');
@@ -276,7 +281,11 @@ export function ExpandableEntityBadge({
     const metadataItems: MetadataItem[] = entityData?.metadata?.items ?? [];
     const getMeta = (key: string) => getMetaValue(metadataItems, key) ?? '';
     const blueprintName = entityData?.details?.blueprint_name;
-    const tabs = getTabsForEntity(clean, tt, { hasNfts: (entityData?.non_fungible_resources?.items?.length ?? 0) > 0 });
+    const hasNfts = (entityData?.non_fungible_resources?.items?.length ?? 0) > 0;
+    const hasBalances = entityData
+        ? ((entityData.fungible_resources?.items?.length ?? 0) + (entityData.non_fungible_resources?.items?.length ?? 0)) > 0
+        : undefined;
+    const tabs = getTabsForEntity(clean, tt, { hasNfts, hasBalances });
     const ra = (entityData?.details as Record<string, unknown>)?.role_assignments;
     const configEntries = getConfigEntries(ra, tt);
 
@@ -312,9 +321,9 @@ export function ExpandableEntityBadge({
     };
 
     return (
-        <div className={`flex flex-col ${isTransferCard ? 'bg-[var(--color-surface)] border border-[var(--color-card-border)] overflow-hidden' : isResourceCard ? resourceCardFrameClass(expanded) : `border ${bg} overflow-hidden transition-all ${expanded ? 'shadow-lg shadow-black/10' : ''}`} rounded-xl`}>
+        <div className={frameless ? 'flex flex-col' : `flex flex-col ${isTransferCard ? 'bg-[var(--color-surface)] border border-[var(--color-card-border)] overflow-hidden' : isResourceCard ? resourceCardFrameClass(expanded) : `border ${bg} overflow-hidden transition-all ${expanded ? 'shadow-lg shadow-black/10' : ''}`} rounded-xl`}>
             {/* ── Clickable header ─────────────────────── */}
-            {isTransferCard ? (
+            {frameless ? null : isTransferCard ? (
                 // Same markup and spacing as an asset row (BalanceChangeRow), so both columns read alike.
                 <div
                     // sm:min-h: an asset row's height on wide screens (its amount block sets it), less the 2px of
