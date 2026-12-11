@@ -150,6 +150,11 @@ export function NftCollectionPanel({
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-1.5 min-w-0">
                                                     <div className={`font-bold text-xs truncate ${selected ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-main)]'}`}>{nftName || `#${shortId}`}</div>
+                                                    {nftItem?.is_burned === true && tt?.nft_burned_badge && (
+                                                        <Pill className="shrink-0 bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30">
+                                                            {tt.nft_burned_badge}
+                                                        </Pill>
+                                                    )}
                                                     {hasData && <ChevronDown className={`size-3 text-[var(--color-text-muted)] transition-transform duration-200 shrink-0 ${isOpen ? 'rotate-180 text-[var(--color-primary)]' : ''}`} />}
                                                 </div>
                                                 <div className="flex items-center gap-1 mt-0.5">

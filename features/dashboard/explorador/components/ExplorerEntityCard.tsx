@@ -9,6 +9,9 @@ import type { GatewayEntityDetails, MetadataItem } from '@/features/dashboard/ty
 import { SafeImage } from '@/components/ui/SafeImage';
 import type { AccountCardProps } from '../types/components.types';
 import { EntitySummaryTab, getTabsForEntity } from './ExpandableEntityBadge';
+import { AccountFundsFlowTab } from './AccountFundsFlowTab';
+import { AccountNftsTab, AccountTokensTab } from './AccountAssetsTabs';
+import { AccountTransactionsTab } from './AccountTransactionsTab';
 import { PanelMetadataTab, PanelConfigurationTab, PanelRawTab } from './EntityPanelShared';
 import { EntityCardFrame, type EntityCardTab, type EntityFact } from './EntityCardFrame';
 import { getConfigEntries } from '../../utils/resourceUtils';
@@ -76,9 +79,53 @@ export function ExplorerEntityCard({
     const name = getMeta('name');
     const iconUrl = getMeta('icon_url');
 
-    const [summaryTab, ...sharedTabs] = getTabsForEntity(address, tt);
+    const [summaryTab, ...restSharedTabs] = getTabsForEntity(address, tt, {
+        hasNfts: (entityData?.non_fungible_resources?.items?.length ?? 0) > 0,
+    });
+    const fundsTab = restSharedTabs.find((tab) => tab.key === 'funds');
+    const trailingTabs = restSharedTabs.filter((tab) => tab.key !== 'funds');
     const configEntries = getConfigEntries((entityData?.details as Record<string, unknown>)?.role_assignments, tt);
     const sharedRender: Record<string, () => React.ReactNode> = {
+        funds: () => (
+            <AccountFundsFlowTab
+                address={address}
+                network={network}
+                locale={locale ?? 'en'}
+                onCopy={onCopy}
+                copiedAddress={copiedAddress}
+                tt={tt}
+            />
+        ),
+        tokens: () => (
+            <AccountTokensTab
+                address={address}
+                entityData={entityData ?? null}
+                tt={tt}
+                onCopy={onCopy}
+                copiedAddress={copiedAddress}
+                network={network as 'mainnet' | 'stokenet'}
+                locale={locale}
+            />
+        ),
+        nfts: () => (
+            <AccountNftsTab
+                address={address}
+                entityData={entityData ?? null}
+                tt={tt}
+                onCopy={onCopy}
+                copiedAddress={copiedAddress}
+                network={network as 'mainnet' | 'stokenet'}
+                locale={locale}
+            />
+        ),
+        transactions: () => (
+            <AccountTransactionsTab
+                accountAddress={address}
+                network={network as 'mainnet' | 'stokenet'}
+                tt={tt}
+                locale={locale}
+            />
+        ),
         metadata: () => <PanelMetadataTab metadataItems={metadataItems} tt={tt} onCopy={onCopy} copiedAddress={copiedAddress} />,
         configuration: () => <PanelConfigurationTab configEntries={configEntries} tt={tt} onCopy={onCopy} copiedAddress={copiedAddress} />,
         raw: () => <PanelRawTab data={entityData} tt={tt} onCopy={onCopy} copiedAddress={copiedAddress} />,
@@ -102,8 +149,9 @@ export function ExplorerEntityCard({
                 />
             ),
         },
+        ...(fundsTab ? [{ ...fundsTab, render: sharedRender.funds }] : []),
         ...extraTabs,
-        ...sharedTabs.map((tab) => ({ ...tab, render: sharedRender[tab.key] ?? (() => null) })),
+        ...trailingTabs.map((tab) => ({ ...tab, render: sharedRender[tab.key] ?? (() => null) })),
     ];
 
     return (

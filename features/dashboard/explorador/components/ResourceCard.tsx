@@ -3,6 +3,7 @@ import { Box } from 'lucide-react';
 
 import type { AccountCardProps } from '../types/components.types';
 import { ExplorerEntityCard, entityMeta, useExplorerEntity } from './ExplorerEntityCard';
+import { ResourceHoldersTab, ResourceSecurityTab } from './EntityExtraTabs';
 import { useOlympiaResource } from '@/features/dashboard/services/olympiaApi';
 import { olympiaDict } from '../olympia/dict';
 import { ResourceOlympiaTab } from '../olympia/ResourceOlympiaTab';
@@ -29,12 +30,38 @@ export function ResourceCard(props: AccountCardProps) {
         <ExplorerEntityCard
             {...props}
             icon={Box}
-            extraTabs={olympia ? [{
-                key: 'olympia',
-                label: o.tab ?? 'Olympia',
-                tooltip: o.resource_tab_tooltip,
-                render: () => <ResourceOlympiaTab r={olympia} tt={tt} locale={props.locale} onCopy={props.onCopy} copiedAddress={props.copiedAddress} />,
-            }] : []}
+            extraTabs={[
+                {
+                    key: 'security',
+                    label: c?.security_tab ?? 'Security',
+                    tooltip: c?.security_tab_tooltip,
+                    render: () => <ResourceSecurityTab entityData={data} tt={tt} c={c} />,
+                },
+                {
+                    key: 'holders',
+                    label: c?.holders_tab ?? 'Holders',
+                    tooltip: c?.holders_tab_tooltip,
+                    render: () => (
+                        <ResourceHoldersTab
+                            resourceAddress={props.address}
+                            supply={Number(supply) || 0}
+                            symbol={getMeta('symbol') || ''}
+                            network={props.network}
+                            locale={props.locale ?? 'en'}
+                            copiedAddress={props.copiedAddress}
+                            onCopy={props.onCopy}
+                            tt={tt}
+                            c={c}
+                        />
+                    ),
+                },
+                ...(olympia ? [{
+                    key: 'olympia',
+                    label: o.tab ?? 'Olympia',
+                    tooltip: o.resource_tab_tooltip,
+                    render: () => <ResourceOlympiaTab r={olympia} tt={tt} locale={props.locale} onCopy={props.onCopy} copiedAddress={props.copiedAddress} />,
+                }] : []),
+            ]}
             facts={[
                 { label: c?.name ?? 'Name', value: getMeta('name') || (c?.kinds.resource ?? 'Resource'), tone: 'accent' },
                 { label: c?.symbol ?? 'Symbol', value: getMeta('symbol') || '-', tone: 'secondary' },

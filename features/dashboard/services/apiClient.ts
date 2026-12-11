@@ -190,20 +190,62 @@ export async function apiFetchEntityDetailsBatch(addresses: string[], network: '
 
 export async function apiFetchNonFungibleData(resourceAddress: string, localIds: string[], network: 'mainnet' | 'stokenet' = 'mainnet'): Promise<Record<string, unknown>[]> {
     const baseUrl = network === 'stokenet' ? 'https://gateway-stokenet.radix.community' : 'https://mainnet.radixdlt.com';
-    const res = await fetch(`${baseUrl}/state/non-fungible/data`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            resource_address: resourceAddress,
-            non_fungible_ids: localIds.slice(0, 100)
-        }),
-    });
-    if (!res.ok) throw Object.assign(new Error(`API error: ${res.status}`), { status: res.status });
-    const data = await res.json();
+    const postNftData = async (ids: string[], atStateVersion?: number): Promise<Record<string, unknown>[]> => {
+        const res = await fetch(`${baseUrl}/state/non-fungible/data`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                resource_address: resourceAddress,
+                non_fungible_ids: ids.slice(0, 100),
+                ...(atStateVersion ? { at_ledger_state: { state_version: atStateVersion } } : {}),
+            }),
+        });
+        if (!res.ok) throw Object.assign(new Error(`API error: ${res.status}`), { status: res.status });
+        const json = await res.json();
+        return (json.non_fungible_ids || []) as Record<string, unknown>[];
+    };
 
-    // The gateway returns an array in `non_fungible_ids`
-    // We can also inject ledger_state into each NFT if needed, but we injected it in entity details already.
-    return (data.non_fungible_ids || []) as Record<string, unknown>[];
+    const items = await postNftData(localIds);
+
+    // Burned NFTs omit `data` at tip; fetch their last pre-burn state (`last_updated_at_state_version - 1`)
+    // grouped by version (capped to 5 distinct versions) so users can still expand and inspect their fields.
+    const burnedByVersion = new Map<number, string[]>();
+    for (const item of items) {
+        const sv = item.last_updated_at_state_version;
+        const id = item.non_fungible_id;
+        if (item.is_burned === true && !item.data && typeof sv === 'number' && sv > 1 && typeof id === 'string') {
+            const prev = sv - 1;
+            const list = burnedByVersion.get(prev) ?? [];
+            list.push(id);
+            burnedByVersion.set(prev, list);
+        }
+    }
+
+    if (burnedByVersion.size > 0) {
+        const groups = [...burnedByVersion.entries()].slice(0, 5);
+        const recovered = new Map<string, unknown>();
+        await Promise.all(groups.map(async ([sv, ids]) => {
+            try {
+                const historical = await postNftData(ids, sv);
+                for (const h of historical) {
+                    if (typeof h.non_fungible_id === 'string' && h.data) {
+                        recovered.set(h.non_fungible_id, h.data);
+                    }
+                }
+            } catch {
+                // Best-effort: if pruned or unavailable at that state version, keep burned stub.
+            }
+        }));
+        if (recovered.size > 0) {
+            return items.map((item) => {
+                const id = typeof item.non_fungible_id === 'string' ? item.non_fungible_id : '';
+                const data = recovered.get(id);
+                return data ? { ...item, data } : item;
+            });
+        }
+    }
+
+    return items;
 }
 
 export async function apiFetchStakeHistory(

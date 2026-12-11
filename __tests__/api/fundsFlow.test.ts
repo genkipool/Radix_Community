@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { buildFundsFlowExport, classifyDestination, filterFundsFlow, forwardingPattern, summarizeFunds, xrdLegs, type FlowItem, type FundsFlow } from '@/features/dashboard/explorador/utils/fundsFlow';
+import { availableFlowResources, buildFundsFlowExport, classifyDestination, filterFundsFlow, forwardingPattern, summarizeFunds, xrdLegs, type FlowItem, type FundsFlow } from '@/features/dashboard/explorador/utils/fundsFlow';
 
 vi.mock('@/lib/logger', () => ({ default: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
@@ -157,6 +157,28 @@ describe('readFundsFlow', () => {
         await Promise.all([read(), read(), read()]);
         await read();
         expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('discovers available tokens (XRD first) and filters by custom token on pools without calling account-only fallbacks', async () => {
+        const POOL = 'pool_rdx1samplepool';
+        const HUG = 'resource_rdx1hug';
+        const items = [
+            tx('2026-05-01', [POOL, 200, HUG], ['account_rdx1a', -200, HUG]),
+            tx('2026-05-02', [POOL, -50, HUG], ['account_rdx1b', 50, HUG]),
+        ];
+        expect(availableFlowResources(POOL, items, XRD)).toEqual([XRD, HUG]);
+
+        const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ items, next_cursor: null }), { status: 200 }));
+        vi.stubGlobal('fetch', fetchMock);
+
+        const flow = await service.readFundsFlow(POOL, 'mainnet', HUG);
+        expect(flow).toMatchObject({ received: 200, sent: 50, moved: 2, resource: HUG, availableResources: [XRD, HUG] });
+        expect(flow.byResource?.[HUG]).toMatchObject({ received: 200, sent: 50, moved: 2 });
+        expect(flow.byResource?.[XRD]).toMatchObject({ received: 0, sent: 0, moved: 0 });
+        const exported = buildFundsFlowExport(POOL, 'mainnet', flow, undefined, new Date('2026-05-03T00:00:00Z'), 'HUG');
+        expect(exported.allTokens?.[HUG]?.totals).toEqual({ received: 200, sent: 50 });
+        expect(exported.allTokens?.[XRD]?.totals).toEqual({ received: 0, sent: 0 });
+        expect(await service.readDestinationHints(POOL, 'mainnet', HUG)).toEqual({});
     });
 });
 

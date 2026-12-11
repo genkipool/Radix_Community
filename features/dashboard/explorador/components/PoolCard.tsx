@@ -9,6 +9,7 @@ import { formatNumber } from '@/utils/formatters';
 import type { AccountCardProps } from '../types/components.types';
 import { RuleBadgeChip, badgeOfRule, ruleText } from '../utils/ruleText';
 import { ExplorerEntityCard, STATUS_CLASS, entityMeta, useExplorerEntity, type EntityFact } from './ExplorerEntityCard';
+import { PoolSecurityTab } from './EntityExtraTabs';
 import { HeldResourcesList } from './HeldResourcesList';
 import { PoolParticipants } from './PoolParticipants';
 import { SummaryInlineRow } from './EntityPanelShared';
@@ -143,7 +144,10 @@ export function PoolCard(props: AccountCardProps) {
             {...props}
             icon={Waves}
             facts={facts}
-            extraTabs={[{ key: 'reserves', label: p?.reserves_tab ?? 'Reserves', tooltip: p?.reserves_tab_tooltip, render: reservesTab }]}
+            extraTabs={[
+                { key: 'reserves', label: p?.reserves_tab ?? 'Reserves', tooltip: p?.reserves_tab_tooltip, render: reservesTab },
+                { key: 'security', label: c?.security_tab ?? 'Security', tooltip: c?.security_tab_tooltip, render: () => <PoolSecurityTab pool={pool} c={c} /> },
+            ]}
         />
     );
 }

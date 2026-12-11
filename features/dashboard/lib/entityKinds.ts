@@ -111,7 +111,7 @@ export const ENTITY_KINDS: Record<ExplorerEntityKind, EntityKindInfo> = {
     bg: 'bg-pink-500/6 border-pink-500/20',
   },
   system: {
-    prefixes: ['transactiontracker_', 'consensusmanager_'],
+    prefixes: ['transactiontracker_', 'consensusmanager_', 'accesscontroller_'],
     hasCard: true,
     labelKey: 'entity_type_system',
     fallbackLabel: 'System',
@@ -137,4 +137,46 @@ export function entityKindOf(address: string | null | undefined): ExplorerEntity
 export function isCardEntity(value: string): boolean {
   const kind = entityKindOf(value);
   return value.length >= 60 && !!kind && ENTITY_KINDS[kind].hasCard;
+}
+
+/** Entity prefixes that can hold fungible vaults and therefore support the funds-flow view. */
+export const FUNDS_FLOW_PREFIXES = [
+  'account_',
+  'component_',
+  'pool_',
+  'locker_',
+  'validator_',
+  'accesscontroller_',
+  'consensusmanager_',
+] as const;
+
+/** True when this entity address can hold fungible vaults and therefore has a funds-flow view. */
+export function supportsFundsFlow(address: string | null | undefined): boolean {
+  if (!address) return false;
+  return FUNDS_FLOW_PREFIXES.some((prefix) => address.startsWith(prefix));
+}
+
+const ENTITY_TRANSACTIONS_PREFIXES = [
+  ...FUNDS_FLOW_PREFIXES,
+  'resource_',
+  'package_',
+] as const;
+
+/** True when the Gateway supports listing transactions affecting this global entity. */
+export function supportsEntityTransactions(address: string | null | undefined): boolean {
+  if (!address) return false;
+  return ENTITY_TRANSACTIONS_PREFIXES.some((prefix) => address.startsWith(prefix));
+}
+
+const ENTITY_ASSETS_PREFIXES = [
+  'component_',
+  'validator_',
+  'accesscontroller_',
+  'consensusmanager_',
+] as const;
+
+/** True for non-account vault-bearing entities that do not already have a dedicated Reserves/Vaults tab. */
+export function supportsEntityAssets(address: string | null | undefined): boolean {
+  if (!address) return false;
+  return ENTITY_ASSETS_PREFIXES.some((prefix) => address.startsWith(prefix));
 }

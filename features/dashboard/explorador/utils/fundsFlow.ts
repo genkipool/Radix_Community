@@ -29,12 +29,18 @@ export interface FundsFlow {
     counterparties: Counterparty[];
     received: number;
     sent: number;
-    /** Transactions read, of which the account moved XRD in `moved`. */
+    /** Transactions read, of which the entity moved the selected resource in `moved`. */
     txs: number;
     moved: number;
     /** Newest and oldest transaction read. */
     to: string | null;
     from: string | null;
+    /** Fungible resource address summarized (defaults to XRD). */
+    resource?: string;
+    /** Fungible resources that moved for this entity in the read window, default resource first. */
+    availableResources?: string[];
+    /** Per-resource summaries computed from the same read window (avoids extra API calls on token switch). */
+    byResource?: Record<string, FundsFlow>;
 }
 
 /** Movements smaller than this are noise: fee dust, rounding. */
@@ -76,7 +82,34 @@ export function xrdLegs(address: string, items: FlowItem[], xrd: string): Leg[] 
     return legs;
 }
 
-/** An account's counterparties, the biggest dealings first. */
+/**
+ * Fungible resources that moved for `address` in `items` (above `DUST`),
+ * ranked by number of transactions with movement, with `defaultResource` always first.
+ */
+export function availableFlowResources(address: string, items: FlowItem[], defaultResource: string): string[] {
+    const counts = new Map<string, number>();
+    for (const item of items) {
+        const movedInTx = new Set<string>();
+        const sums = new Map<string, number>();
+        for (const c of item.balance_changes?.fungible_balance_changes ?? []) {
+            if (c.entity_address !== address) continue;
+            sums.set(c.resource_address, (sums.get(c.resource_address) ?? 0) + Number(c.balance_change));
+        }
+        for (const [res, own] of sums) {
+            if (Number.isFinite(own) && Math.abs(own) >= DUST) movedInTx.add(res);
+        }
+        for (const res of movedInTx) {
+            counts.set(res, (counts.get(res) ?? 0) + 1);
+        }
+    }
+    const others = [...counts.entries()]
+        .filter(([res]) => res !== defaultResource)
+        .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .map(([res]) => res);
+    return [defaultResource, ...others];
+}
+
+/** An entity's counterparties for a given resource, the biggest dealings first. */
 export function summarizeFunds(address: string, items: FlowItem[], xrd: string): FundsFlow {
     const byAddress = new Map<string, Counterparty>();
     let moved = 0;
@@ -161,34 +194,54 @@ export interface DestinationHint {
  * the ones the tab lists. The destination patterns are included when they had
  * been worked out, and the file says whether that was the case.
  */
+function formatExportCounterparties(flow: FundsFlow, hints?: Record<string, DestinationHint>) {
+    return flow.counterparties.map(c => ({
+        address: c.address,
+        received: c.received,
+        /** Part of the entity's total received that came from it (0–1). */
+        receivedShare: flow.received > 0 ? c.received / flow.received : 0,
+        sent: c.sent,
+        sentShare: flow.sent > 0 ? c.sent / flow.sent : 0,
+        movements: c.txs,
+        lastAt: c.lastAt,
+        ...(hints?.[c.address]
+            ? { destinationPattern: { kind: hints[c.address].kind, passesOnTo: hints[c.address].hub, share: hints[c.address].share, hubDistinctSenders: hints[c.address].hubSenders } }
+            : {}),
+    }));
+}
+
 export function buildFundsFlowExport(
     address: string,
     network: string,
     flow: FundsFlow & { more: boolean },
     hints: Record<string, DestinationHint> | undefined,
     generatedAt: Date,
+    assetLabel = 'XRD',
 ) {
+    const allTokens = flow.byResource
+        ? Object.fromEntries(
+            Object.entries(flow.byResource).map(([res, sub]) => [
+                res,
+                {
+                    withMovement: sub.moved,
+                    totals: { received: sub.received, sent: sub.sent },
+                    counterparties: formatExportCounterparties(sub, res === flow.resource ? hints : undefined),
+                },
+            ]),
+        )
+        : undefined;
+
     return {
         address,
         network,
-        asset: 'XRD',
+        asset: assetLabel,
+        ...(flow.resource ? { resource: flow.resource } : {}),
         generatedAt: generatedAt.toISOString(),
         window: { transactions: flow.txs, withXrdMovement: flow.moved, from: flow.from, to: flow.to, olderTransactionsNotIncluded: flow.more },
         totals: { received: flow.received, sent: flow.sent },
         destinationPatternsChecked: hints !== undefined,
-        counterparties: flow.counterparties.map(c => ({
-            address: c.address,
-            received: c.received,
-            /** Part of the account's total received that came from it (0–1). */
-            receivedShare: flow.received > 0 ? c.received / flow.received : 0,
-            sent: c.sent,
-            sentShare: flow.sent > 0 ? c.sent / flow.sent : 0,
-            movements: c.txs,
-            lastAt: c.lastAt,
-            ...(hints?.[c.address]
-                ? { destinationPattern: { kind: hints[c.address].kind, passesOnTo: hints[c.address].hub, share: hints[c.address].share, hubDistinctSenders: hints[c.address].hubSenders } }
-                : {}),
-        })),
+        counterparties: formatExportCounterparties(flow, hints),
+        ...(allTokens ? { allTokens } : {}),
         notes: 'Counterparties are worked out from each transaction\'s net balance changes; where several are on the other side the amount is shared in proportion. A destination pattern of kind "collector" only describes behaviour (it passes most of what it receives to an account many others also feed); nothing on the ledger says an address belongs to an exchange.',
     };
 }

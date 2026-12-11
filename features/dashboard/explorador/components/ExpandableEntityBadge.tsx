@@ -16,7 +16,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { sanitizeText } from '@/utils/sanitize';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { Pill } from '@/components/ui/Pill';
-import { TokenBadge } from '@/components/ui/TokenBadge';
 import {
     useEntityData,
     getEntityType,
@@ -47,6 +46,7 @@ import { AccountTokensTab, AccountNftsTab, AccountPoolUnitsTab } from './Account
 import { AccountDepositsTab } from './AccountDepositsTab';
 import { AccountSecurityTab } from './AccountSecurityTab';
 import { AccountFundsFlowTab } from './AccountFundsFlowTab';
+import { supportsEntityAssets, supportsEntityTransactions, supportsFundsFlow } from '@/features/dashboard/lib/entityKinds';
 import { AccountLockersTab } from './AccountLockersTab';
 import { HeldResourcesList, type FungibleItem } from './HeldResourcesList';
 const AccountStakingTab = React.lazy(() =>
@@ -87,6 +87,8 @@ interface ExpandableEntityBadgeProps {
     accountAddress?: string;
     /** `transfer-card` matches the asset rows of a transfer box (BalanceChangeRow). */
     variant?: 'default' | 'resource-card' | 'transfer-card';
+    /** Start with the detail panel expanded (used when opened inline from another list). */
+    defaultExpanded?: boolean;
 }
 
 /* ─── Helpers ───────────────────────────────────────── */
@@ -95,6 +97,7 @@ interface ExpandableEntityBadgeProps {
 export function getTabsForEntity(
     prefix: string,
     tt?: Partial<TranslationsT['dashboard']['transactions']> & { account_summary?: AccountRewardsCsvModalDict },
+    opts?: { hasNfts?: boolean },
 ): { key: EntityTab; label: string; tooltip?: string }[] {
     const isAccountAddr = prefix.startsWith('account_');
     const accT = tt?.account_summary;
@@ -107,22 +110,39 @@ export function getTabsForEntity(
         },
     ];
 
+    const fundsTab: { key: EntityTab; label: string; tooltip?: string } = {
+        key: 'funds',
+        label: accT?.funds?.label || 'Funds flow',
+        tooltip: accT?.funds?.tooltip
+    };
+    const tokensTab: { key: EntityTab; label: string; tooltip?: string } = {
+        key: 'tokens',
+        label: accT?.tokens_tab || 'Tokens',
+        tooltip: tt?.tab_tokens_tooltip
+    };
+    const nftsTab: { key: EntityTab; label: string; tooltip?: string } = {
+        key: 'nfts',
+        label: accT?.nfts_tab || 'NFTs',
+        tooltip: tt?.tab_nfts_tooltip
+    };
+    const transactionsTab: { key: EntityTab; label: string; tooltip?: string } = {
+        key: 'transactions',
+        label: accT?.transactions_tab || 'Transactions',
+        tooltip: tt?.tab_transactions_tooltip
+    };
+
+    if (!isAccountAddr && supportsFundsFlow(prefix)) {
+        base.push(fundsTab);
+    }
+
     if (isAccountAddr) {
         base.push({
             key: 'staking',
             label: accT?.staking_tab || 'Staking',
             tooltip: tt?.tab_staking_tooltip
         });
-        base.push({
-            key: 'tokens',
-            label: accT?.tokens_tab || 'Tokens',
-            tooltip: tt?.tab_tokens_tooltip
-        });
-        base.push({
-            key: 'nfts',
-            label: accT?.nfts_tab || 'NFTs',
-            tooltip: tt?.tab_nfts_tooltip
-        });
+        base.push(tokensTab);
+        base.push(nftsTab);
         base.push({
             key: 'pool_units',
             label: accT?.pool_units || 'Pool Units',
@@ -133,17 +153,9 @@ export function getTabsForEntity(
             label: accT?.lockers?.label || 'Lockers',
             tooltip: accT?.lockers?.tooltip
         });
-        base.push({
-            key: 'transactions',
-            label: accT?.transactions_tab || 'Transactions',
-            tooltip: tt?.tab_transactions_tooltip
-        });
-        // After the transactions: where the XRD came from and went.
-        base.push({
-            key: 'funds',
-            label: accT?.funds?.label || 'Funds flow',
-            tooltip: accT?.funds?.tooltip
-        });
+        base.push(transactionsTab);
+        // After the transactions: where the funds came from and went.
+        base.push(fundsTab);
         // Just before Metadata: who else may deposit into the account.
         base.push({
             key: 'deposits',
@@ -156,6 +168,14 @@ export function getTabsForEntity(
             label: accT?.security?.label || 'Account security',
             tooltip: accT?.security?.tooltip
         });
+    } else {
+        if (supportsEntityAssets(prefix)) {
+            base.push(tokensTab);
+            if (opts?.hasNfts) base.push(nftsTab);
+        }
+        if (supportsEntityTransactions(prefix)) {
+            base.push(transactionsTab);
+        }
     }
 
     base.push({
@@ -216,8 +236,9 @@ export function ExpandableEntityBadge({
     unstakes,
     currentEpoch,
     variant = 'default',
+    defaultExpanded = false,
 }: ExpandableEntityBadgeProps) {
-    const [expanded, setExpanded] = useState(false);
+    const [expanded, setExpanded] = useState(defaultExpanded);
     const [activeTab, setActiveTab] = useState<EntityTab>('summary');
     const [isCsvModalOpen, setIsCsvModalOpen] = useState(false);
     const { prefetchAccountRewards } = usePrefetchRewards();
@@ -255,7 +276,7 @@ export function ExpandableEntityBadge({
     const metadataItems: MetadataItem[] = entityData?.metadata?.items ?? [];
     const getMeta = (key: string) => getMetaValue(metadataItems, key) ?? '';
     const blueprintName = entityData?.details?.blueprint_name;
-    const tabs = getTabsForEntity(clean, tt);
+    const tabs = getTabsForEntity(clean, tt, { hasNfts: (entityData?.non_fungible_resources?.items?.length ?? 0) > 0 });
     const ra = (entityData?.details as Record<string, unknown>)?.role_assignments;
     const configEntries = getConfigEntries(ra, tt);
 
@@ -308,8 +329,6 @@ export function ExpandableEntityBadge({
                         <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 min-w-0 flex-nowrap">
                                 <div className="font-bold text-sm sm:text-base text-[var(--color-text-main)] group-hover/entity:text-[var(--color-primary)] transition-colors truncate min-w-0">{entityName || label}</div>
-                                {/* Without a name the type is the title already: no badge repeating it. */}
-                                {entityName && <TokenBadge className="shrink-0">{label}</TokenBadge>}
                                 <ChevronDown className={`size-3.5 text-[var(--color-text-muted)] transition-transform duration-200 shrink-0 ${expanded ? 'rotate-180 text-[var(--color-primary)]' : ''}`} />
                             </div>
                             <div className="flex items-center gap-1.5 mt-1">
