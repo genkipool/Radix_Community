@@ -1,7 +1,7 @@
 import logger from '@/lib/logger';
 import { getXrdAddress } from '@/features/dashboard/explorador/constants';
 import {
-    classifyDestination, forwardingPattern, summarizeFunds,
+    availableFlowResources, classifyDestination, forwardingPattern, summarizeFunds,
     type DestinationHint, type FlowItem, type FundsFlow,
 } from '@/features/dashboard/explorador/utils/fundsFlow';
 import { withRetry, type Network } from './client';
@@ -64,74 +64,95 @@ function dedupeItems(lists: FlowItem[][]): FlowItem[] {
 }
 
 /**
- * Reads an account's transactions for XRD flow analysis.
- * When the latest 300 transactions are crowded out by non-XRD activity
- * (e.g. airdrops, spam tokens, NFTs) and older transactions exist, falls back
- * to targeted Gateway manifest filters so real XRD movements are still found.
+ * Reads an entity's transactions for fungible flow analysis.
+ * When the latest 300 transactions are crowded out by other activity
+ * and older transactions exist, falls back to targeted Gateway manifest filters
+ * so real movements of `resource` are still found.
  */
-async function readAccountFlowItems(
+async function readEntityFlowItems(
     address: string,
     network: Network,
+    resource: string,
     xrd: string,
     pages: number,
-): Promise<{ items: FlowItem[]; more: boolean }> {
+): Promise<{ items: FlowItem[]; more: boolean; availableResources: string[] }> {
     const recent = await readTransactions(address, network, pages);
-    if (!recent.more || summarizeFunds(address, recent.items, xrd).moved > 0) {
-        return recent;
+    const availableResources = availableFlowResources(address, recent.items, xrd);
+    if (!availableResources.includes(resource)) availableResources.push(resource);
+
+    if (!recent.more || summarizeFunds(address, recent.items, resource).moved > 0) {
+        return { ...recent, availableResources };
     }
 
-    const xrdManifest = await readTransactions(address, network, pages, {
+    const resourceManifest = await readTransactions(address, network, pages, {
         affected_global_entities_filter: [address],
-        manifest_resources_filter: [xrd],
+        manifest_resources_filter: [resource],
     });
-    if (summarizeFunds(address, xrdManifest.items, xrd).moved > 0) {
-        return xrdManifest;
+    if (summarizeFunds(address, resourceManifest.items, resource).moved > 0) {
+        return { ...resourceManifest, availableResources };
     }
 
-    const [deposited, withdrawn] = await Promise.all([
-        readTransactions(address, network, 1, { manifest_accounts_deposited_into_filter: [address] }),
-        readTransactions(address, network, 1, { manifest_accounts_withdrawn_from_filter: [address] }),
-    ]);
-    const combined = dedupeItems([deposited.items, withdrawn.items]);
-    if (summarizeFunds(address, combined, xrd).moved > 0) {
-        return { items: combined, more: deposited.more || withdrawn.more };
+    if (address.startsWith('account_')) {
+        const [deposited, withdrawn] = await Promise.all([
+            readTransactions(address, network, 1, { manifest_accounts_deposited_into_filter: [address] }),
+            readTransactions(address, network, 1, { manifest_accounts_withdrawn_from_filter: [address] }),
+        ]);
+        const combined = dedupeItems([deposited.items, withdrawn.items]);
+        if (summarizeFunds(address, combined, resource).moved > 0) {
+            return { items: combined, more: deposited.more || withdrawn.more, availableResources };
+        }
     }
-    return recent;
+    return { ...recent, availableResources };
 }
 
 export type { DestinationHint };
 
 export interface AccountFunds extends FundsFlow {
-    /** The latest transactions were not all of them: the account has older ones. */
+    /** The latest transactions were not all of them: the entity has older ones. */
     more: boolean;
 }
 
-export async function readFundsFlow(address: string, network: Network): Promise<AccountFunds> {
+export async function readFundsFlow(address: string, network: Network, resource?: string): Promise<AccountFunds> {
     const xrd = getXrdAddress(network);
-    const { items, more } = await readAccountFlowItems(address, network, xrd, FLOW_PAGES);
-    return { ...summarizeFunds(address, items, xrd), more };
+    const targetResource = resource || xrd;
+    const { items, more, availableResources } = await shared(
+        `raw:${network}:${address}:${targetResource}`,
+        () => readEntityFlowItems(address, network, targetResource, xrd, FLOW_PAGES),
+    );
+    const byResource: Record<string, FundsFlow> = {};
+    for (const res of availableResources) {
+        byResource[res] = summarizeFunds(address, items, res);
+    }
+    const primary = byResource[targetResource] ?? summarizeFunds(address, items, targetResource);
+    return { ...primary, resource: targetResource, availableResources, byResource, more };
 }
 
 /**
- * What the account's biggest destinations do with the XRD they are given: for
+ * What an account's biggest destinations do with the XRD they are given: for
  * each, its latest transactions and those of the place it passes the XRD on to.
- * A handful of reads, so it is a request of its own, after the flow is shown.
+ * Only applies to `account_` addresses (in pools/components/lockers destinations
+ * are users/traders rather than forwarding deposit wallets).
  */
-export async function readDestinationHints(address: string, network: Network): Promise<Record<string, DestinationHint>> {
+export async function readDestinationHints(address: string, network: Network, resource?: string): Promise<Record<string, DestinationHint>> {
+    if (!address.startsWith('account_')) return {};
     const xrd = getXrdAddress(network);
-    const { items } = await readAccountFlowItems(address, network, xrd, FLOW_PAGES);
-    const targets = summarizeFunds(address, items, xrd).counterparties
+    const targetResource = resource || xrd;
+    const { items } = await shared(
+        `raw:${network}:${address}:${targetResource}`,
+        () => readEntityFlowItems(address, network, targetResource, xrd, FLOW_PAGES),
+    );
+    const targets = summarizeFunds(address, items, targetResource).counterparties
         .filter(c => c.sent > 0 && c.address.startsWith('account_'))
         .toSorted((a, b) => b.sent - a.sent)
         .slice(0, DESTINATIONS_LOOKED_INTO);
 
     const entries = await Promise.all(targets.map(async ({ address: target }) => {
         const own = await readTransactions(target, network, 1);
-        const pattern = forwardingPattern(target, own.items, xrd);
+        const pattern = forwardingPattern(target, own.items, targetResource);
         let hubFacts: { senders: number; txs: number } | null = null;
         if (pattern.hub?.startsWith('account_') && pattern.share > 0.7) {
             const hub = await readTransactions(pattern.hub, network, 1);
-            hubFacts = { senders: forwardingPattern(pattern.hub, hub.items, xrd).senders, txs: hub.items.length };
+            hubFacts = { senders: forwardingPattern(pattern.hub, hub.items, targetResource).senders, txs: hub.items.length };
         }
         const hint: DestinationHint = {
             kind: classifyDestination(pattern, hubFacts),

@@ -3,6 +3,7 @@ import { Package } from 'lucide-react';
 
 import type { AccountCardProps } from '../types/components.types';
 import { ExplorerEntityCard, entityMeta, useExplorerEntity } from './ExplorerEntityCard';
+import { PackageBlueprintsTab } from './EntityExtraTabs';
 
 /** A package: its name, the dApp and websites that claim it, and its description. */
 export function PackageCard(props: AccountCardProps) {
@@ -15,6 +16,14 @@ export function PackageCard(props: AccountCardProps) {
         <ExplorerEntityCard
             {...props}
             icon={Package}
+            extraTabs={[
+                {
+                    key: 'blueprints',
+                    label: c?.blueprints_tab ?? 'Blueprints',
+                    tooltip: c?.blueprints_tab_tooltip,
+                    render: () => <PackageBlueprintsTab entityData={data} c={c} />,
+                },
+            ]}
             facts={[
                 { label: c?.name ?? 'Name', value: getMeta('name') || (c?.kinds.package ?? 'Package'), tone: 'accent' },
                 { label: c?.type ?? 'Type', value: c?.kinds.package ?? 'Package', tone: 'secondary' },

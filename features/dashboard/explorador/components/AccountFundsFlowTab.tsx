@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Info } from 'lucide-react';
+import React, { Suspense, useState } from 'react';
+import { ArrowDownLeft, ArrowUpRight, ChevronDown, Info } from 'lucide-react';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { useEntityData } from '@/features/dashboard/hooks/useEntityData';
+import { getXrdAddress } from '../constants';
 import { getKnownAccountLabel } from '../constants/wellKnownAddresses';
 import type { Network, TranslationsT } from '@/features/dashboard/types';
 import { formatPercent, formatXRD } from '@/utils/formatters';
@@ -24,6 +25,11 @@ import { olympiaDict } from '../olympia/dict';
 import { NetworkScopePills, OlympiaBadge, type NetworkScope } from '../olympia/OlympiaParts';
 import { OlympiaCsvButton } from '../olympia/OlympiaCsvButton';
 import { AddressChip, CopyButton } from './SummaryCardKit';
+import { FundsFlowTokenSelect, useTokenLabel } from './FundsFlowTokenSelect';
+
+const LazyExpandableEntityBadge = React.lazy(() =>
+    import('./ExpandableEntityBadge').then(m => ({ default: m.ExpandableEntityBadge }))
+);
 
 type Tt = Partial<TranslationsT['dashboard']['transactions']>;
 
@@ -42,10 +48,12 @@ function percentOf(amount: number, total: number, locale: string) {
     return percent < 0.1 ? `<${formatPercent(0.1, 1, locale)}` : formatPercent(percent, 1, locale);
 }
 
-function Row({ row, side, max, total, hint, network, locale, text, copiedAddress, onCopy }: {
-    row: Counterparty; side: 'in' | 'out'; max: number; total: number; hint?: DestinationHint; network: Network; locale: string;
-    text: NonNullable<NonNullable<Tt['account_summary']>['funds']> | undefined; copiedAddress: string | null; onCopy: (v: string) => void;
+function Row({ row, side, max, total, tokenSymbol, hint, network, locale, text, tt, copiedAddress, onCopy }: {
+    row: Counterparty; side: 'in' | 'out'; max: number; total: number; tokenSymbol: string; hint?: DestinationHint; network: Network; locale: string;
+    text: NonNullable<NonNullable<Tt['account_summary']>['funds']> | undefined; tt?: Tt; copiedAddress: string | null; onCopy: (v: string) => void;
 }) {
+    const [expanded, setExpanded] = useState(false);
+    const [hubExpanded, setHubExpanded] = useState(false);
     const meta = useEntityData(row.address, network);
     const known = getKnownAccountLabel(row.address, network);
     const displayName = meta?.name ?? known?.name ?? null;
@@ -56,52 +64,113 @@ function Row({ row, side, max, total, hint, network, locale, text, copiedAddress
     const hubLabel = hint?.hub ? getKnownAccountLabel(hint.hub, network) : null;
     return (
         <li className="py-2.5 border-b border-[var(--color-card-border)]/50 last:border-b-0">
-            <div className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2 min-w-0">
-                    {displayIcon && (
-                        <SafeImage
-                            src={displayIcon}
-                            alt={displayName ?? row.address}
-                            fallbackName={displayName ?? row.address}
-                            className={`size-5 rounded-full shrink-0 ${known?.iconUrl ? 'object-contain bg-white/90 p-0.5' : 'object-cover'}`}
-                            zoomable={false}
-                        />
-                    )}
-                    <span className="flex flex-col min-w-0">
-                        {displayName && <span className="text-xs font-semibold text-[var(--color-text-main)] truncate">{displayName}</span>}
-                        <span className="flex items-center gap-0.5 min-w-0">
-                            <AddressChip address={row.address} name={displayName} copiedAddress={copiedAddress} onCopy={onCopy} copyTitle={text?.copy ?? 'Copy'} />
-                            <OlympiaCsvButton address={row.address} />
+            <div
+                role="button"
+                tabIndex={0}
+                aria-expanded={expanded}
+                title={text?.expand_address}
+                onClick={() => setExpanded(v => !v)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpanded(v => !v); } }}
+                className="group/row cursor-pointer rounded-lg px-2 py-1 -mx-2 -my-1 transition-colors hover:bg-[var(--color-surface-hover)]/60"
+            >
+                <div className="flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-2 min-w-0">
+                        <ChevronDown className={`size-3.5 shrink-0 text-[var(--color-text-muted)] transition-transform duration-200 ${expanded ? 'rotate-180 text-[var(--color-primary)]' : 'group-hover/row:text-[var(--color-primary)]'}`} aria-hidden="true" />
+                        {displayIcon && (
+                            <SafeImage
+                                src={displayIcon}
+                                alt={displayName ?? row.address}
+                                fallbackName={displayName ?? row.address}
+                                className={`size-5 rounded-full shrink-0 ${known?.iconUrl ? 'object-contain bg-white/90 p-0.5' : 'object-cover'}`}
+                                zoomable={false}
+                            />
+                        )}
+                        <span className="flex flex-col min-w-0">
+                            {displayName && <span className="text-xs font-semibold text-[var(--color-text-main)] group-hover/row:text-[var(--color-primary)] transition-colors truncate">{displayName}</span>}
+                            <span className="flex items-center gap-0.5 min-w-0" onClick={(e) => e.stopPropagation()}>
+                                <AddressChip address={row.address} name={displayName} copiedAddress={copiedAddress} onCopy={onCopy} copyTitle={text?.copy ?? 'Copy'} />
+                                <OlympiaCsvButton address={row.address} />
+                            </span>
                         </span>
                     </span>
-                </span>
-                <span className="text-right shrink-0">
-                    <span className="block text-sm font-mono font-black" style={{ color: tone }}>{formatXRD(amount, locale)} XRD</span>
-                    <span className="block text-[10px] text-[var(--color-text-muted)]">
-                        <span className="font-bold" title={text?.share_title}>{percentOf(amount, total, locale)}</span>
-                        {' · '}{fill(text?.txs, { n: row.txs })}
+                    <span className="text-right shrink-0">
+                        <span className="block text-sm font-mono font-black" style={{ color: tone }}>{formatXRD(amount, locale)} {tokenSymbol}</span>
+                        <span className="block text-[10px] text-[var(--color-text-muted)]">
+                            <span className="font-bold" title={text?.share_title}>{percentOf(amount, total, locale)}</span>
+                            {' · '}{fill(text?.txs, { n: row.txs })}
+                        </span>
                     </span>
-                </span>
+                </div>
+                <div className="mt-1.5 h-1 rounded-full bg-[var(--color-card-border)]/40 overflow-hidden" aria-hidden="true">
+                    <div className="h-full rounded-full" style={{ width: `${Math.max(2, (amount / max) * 100)}%`, background: tone, opacity: 0.7 }} />
+                </div>
             </div>
-            <div className="mt-1.5 h-1 rounded-full bg-[var(--color-card-border)]/40 overflow-hidden" aria-hidden="true">
-                <div className="h-full rounded-full" style={{ width: `${Math.max(2, (amount / max) * 100)}%`, background: tone, opacity: 0.7 }} />
-            </div>
+            {expanded && (
+                <div className="mt-2.5 pl-2 border-l-2 border-[var(--color-primary)]/30">
+                    <Suspense fallback={<FundsFlowLoading text={text} />}>
+                        <LazyExpandableEntityBadge
+                            address={row.address}
+                            network={network}
+                            locale={locale}
+                            copiedAddress={copiedAddress}
+                            onCopy={onCopy}
+                            tt={tt}
+                            defaultExpanded
+                        />
+                    </Suspense>
+                </div>
+            )}
             {side === 'out' && hint && (hint.kind === 'collector' || passesOn) && (
-                <p className="mt-1.5 flex items-start gap-1.5 text-[11px] text-[var(--color-text-muted)]">
-                    <Info className="size-3 shrink-0 mt-0.5" />
-                    <span>
-                        {passesOn && <>{fill(text?.passes_on, { share: formatPercent(hint.share * 100, 0, locale) })}{' '}<span className="inline-flex items-center gap-1 align-middle">{hubLabel?.iconUrl && <SafeImage src={hubLabel.iconUrl} alt={hubLabel.name} fallbackName={hubLabel.name} className="size-3.5 rounded-full object-contain bg-white/90 p-0.5 shrink-0" zoomable={false} />}{hubLabel && <span className="font-semibold text-[var(--color-primary)]">{hubLabel.name}</span>}<span className="font-mono" title={hint.hub ?? undefined}>{hint.hub!.slice(0, 12)}…{hint.hub!.slice(-6)}</span><CopyButton value={hint.hub!} copiedAddress={copiedAddress} onCopy={onCopy} title={text?.copy ?? 'Copy'} /></span>. </>}
-                        {hint.kind === 'collector' && <span className="font-semibold text-[var(--color-text-main)]">{fill(text?.collector, { n: hint.hubSenders })}</span>}
-                    </span>
-                </p>
+                <div className="mt-1.5 space-y-2">
+                    <p className="flex items-start gap-1.5 text-[11px] text-[var(--color-text-muted)]">
+                        <Info className="size-3 shrink-0 mt-0.5" />
+                        <span>
+                            {passesOn && (
+                                <>
+                                    {fill(text?.passes_on, { share: formatPercent(hint.share * 100, 0, locale) })}{' '}
+                                    <span className="inline-flex items-center gap-1 align-middle">
+                                        <button
+                                            type="button"
+                                            onClick={() => setHubExpanded(v => !v)}
+                                            aria-expanded={hubExpanded}
+                                            title={text?.expand_address}
+                                            className="inline-flex items-center gap-1 hover:text-[var(--color-primary)] transition-colors"
+                                        >
+                                            {hubLabel?.iconUrl && <SafeImage src={hubLabel.iconUrl} alt={hubLabel.name} fallbackName={hubLabel.name} className="size-3.5 rounded-full object-contain bg-white/90 p-0.5 shrink-0" zoomable={false} />}
+                                            {hubLabel && <span className="font-semibold text-[var(--color-primary)]">{hubLabel.name}</span>}
+                                            <span className="font-mono underline decoration-dotted underline-offset-2">{hint.hub!.slice(0, 12)}…{hint.hub!.slice(-6)}</span>
+                                        </button>
+                                        <CopyButton value={hint.hub!} copiedAddress={copiedAddress} onCopy={onCopy} title={text?.copy ?? 'Copy'} />
+                                    </span>.{' '}
+                                </>
+                            )}
+                            {hint.kind === 'collector' && <span className="font-semibold text-[var(--color-text-main)]">{fill(text?.collector, { n: hint.hubSenders })}</span>}
+                        </span>
+                    </p>
+                    {hubExpanded && hint.hub && (
+                        <div className="pl-2 border-l-2 border-[var(--color-primary)]/30">
+                            <Suspense fallback={<FundsFlowLoading text={text} />}>
+                                <LazyExpandableEntityBadge
+                                    address={hint.hub}
+                                    network={network}
+                                    locale={locale}
+                                    copiedAddress={copiedAddress}
+                                    onCopy={onCopy}
+                                    tt={tt}
+                                    defaultExpanded
+                                />
+                            </Suspense>
+                        </div>
+                    )}
+                </div>
             )}
         </li>
     );
 }
 
-function Side({ title, icon, total, totalLabel, rows, side, hints, network, locale, text, copiedAddress, onCopy }: {
-    title: string; icon: React.ReactNode; total: number; totalLabel?: string; rows: Counterparty[]; side: 'in' | 'out'; hints?: Record<string, DestinationHint>; network: Network; locale: string;
-    text: NonNullable<NonNullable<Tt['account_summary']>['funds']> | undefined; copiedAddress: string | null; onCopy: (v: string) => void;
+function Side({ title, icon, total, totalLabel, emptyLabel, tokenSymbol, rows, side, hints, network, locale, text, tt, copiedAddress, onCopy }: {
+    title: string; icon: React.ReactNode; total: number; totalLabel?: string; emptyLabel?: string; tokenSymbol: string; rows: Counterparty[]; side: 'in' | 'out'; hints?: Record<string, DestinationHint>; network: Network; locale: string;
+    text: NonNullable<NonNullable<Tt['account_summary']>['funds']> | undefined; tt?: Tt; copiedAddress: string | null; onCopy: (v: string) => void;
 }) {
     const [visible, setVisible] = useState(ROWS);
     const amountOf = (c: Counterparty) => (side === 'in' ? c.received : c.sent);
@@ -113,15 +182,15 @@ function Side({ title, icon, total, totalLabel, rows, side, hints, network, loca
             {/* The column's total, over its title. */}
             <div className="mb-3">
                 <div className="text-[10px] uppercase tracking-wider font-semibold text-[var(--color-text-muted)]">{totalLabel}</div>
-                <div className={`text-base font-mono font-black ${total > 0 ? (side === 'in' ? 'text-[var(--color-accent)]' : 'text-[var(--color-danger)]') : 'text-[var(--color-text-muted)]'}`}>{formatXRD(total, locale)} XRD</div>
+                <div className={`text-base font-mono font-black ${total > 0 ? (side === 'in' ? 'text-[var(--color-accent)]' : 'text-[var(--color-danger)]') : 'text-[var(--color-text-muted)]'}`}>{formatXRD(total, locale)} {tokenSymbol}</div>
             </div>
             <h4 className="flex items-center gap-1.5 text-[11px] uppercase font-black tracking-widest text-[var(--color-text-muted)] mb-1">{icon}{title}</h4>
             {shown.length === 0
-                ? <p className="text-xs text-[var(--color-text-muted)] py-3">{text?.empty}</p>
+                ? <p className="text-xs text-[var(--color-text-muted)] py-3">{emptyLabel}</p>
                 : (
                     <ul>
                         {shown.map(row => (
-                            <Row key={row.address} row={row} side={side} max={max} total={total} hint={hints?.[row.address]} network={network} locale={locale} text={text} copiedAddress={copiedAddress} onCopy={onCopy} />
+                            <Row key={row.address} row={row} side={side} max={max} total={total} tokenSymbol={tokenSymbol} hint={hints?.[row.address]} network={network} locale={locale} text={text} tt={tt} copiedAddress={copiedAddress} onCopy={onCopy} />
                         ))}
                     </ul>
                 )}
@@ -152,11 +221,12 @@ type AccountFunds = FundsFlow & { more: boolean };
  * and the notes. Knows nothing of where the flow was read, so a Babylon flow,
  * an Olympia one or both merged look the same.
  */
-export function FundsFlowView({ flow, hints, hintsLoading = false, exportFor, network, locale, text, copiedAddress, onCopy, extraNote }: {
+export function FundsFlowView({ flow, hints, hintsLoading = false, exportFor, network, locale, text, tt, copiedAddress, onCopy, extraNote, tokenSymbol = 'XRD', tokenSelector }: {
     flow: AccountFunds; hints?: Record<string, DestinationHint>; hintsLoading?: boolean;
     /** Address and network the JSON export is labelled with. */
-    exportFor: string; network: Network; locale: string; text: FundsText | undefined;
+    exportFor: string; network: Network; locale: string; text: FundsText | undefined; tt?: Tt;
     copiedAddress: string | null; onCopy: (v: string) => void; extraNote?: React.ReactNode;
+    tokenSymbol?: string; tokenSelector?: React.ReactNode;
 }) {
     const [copied, setCopied] = useState(false);
     const [activeFilters, setActiveFilters] = useState<FundsFlowFilterKey[]>([]);
@@ -190,6 +260,7 @@ export function FundsFlowView({ flow, hints, hintsLoading = false, exportFor, ne
             },
             hints,
             new Date(),
+            tokenSymbol,
         ),
         null,
         2,
@@ -213,6 +284,9 @@ export function FundsFlowView({ flow, hints, hintsLoading = false, exportFor, ne
     };
     const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' }) : '—');
     const bothSides = filtered.showReceived && filtered.showSent;
+    const totalReceivedLabel = text?.total_received_token ? fill(text.total_received_token, { token: tokenSymbol }) : text?.total_received;
+    const totalSentLabel = text?.total_sent_token ? fill(text.total_sent_token, { token: tokenSymbol }) : text?.total_sent;
+    const emptyLabel = text?.empty_token ? fill(text.empty_token, { token: tokenSymbol }) : text?.empty;
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -220,7 +294,8 @@ export function FundsFlowView({ flow, hints, hintsLoading = false, exportFor, ne
                     {fill(text?.window, { n: flow.txs, from: date(flow.from), to: date(flow.to) })}
                     {flow.more && <> {text?.window_more}</>}
                 </p>
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    {tokenSelector}
                     <DashboardFilterSelect
                         width="w-full sm:w-[230px]"
                         allOption={{
@@ -245,10 +320,10 @@ export function FundsFlowView({ flow, hints, hintsLoading = false, exportFor, ne
             {extraNote}
             <div className={`grid grid-cols-1 ${bothSides ? 'lg:grid-cols-2' : ''} gap-x-8 gap-y-5`}>
                 {filtered.showReceived && (
-                    <Side title={text?.received_title ?? 'Received from'} icon={<ArrowDownLeft className="size-3.5 text-[var(--color-accent)]" />} total={filtered.received} totalLabel={text?.total_received} rows={filtered.counterparties} side="in" network={network} locale={locale} text={text} copiedAddress={copiedAddress} onCopy={onCopy} />
+                    <Side title={text?.received_title ?? 'Received from'} icon={<ArrowDownLeft className="size-3.5 text-[var(--color-accent)]" />} total={filtered.received} totalLabel={totalReceivedLabel} emptyLabel={emptyLabel} tokenSymbol={tokenSymbol} rows={filtered.counterparties} side="in" network={network} locale={locale} text={text} tt={tt} copiedAddress={copiedAddress} onCopy={onCopy} />
                 )}
                 {filtered.showSent && (
-                    <Side title={text?.sent_title ?? 'Sent to'} icon={<ArrowUpRight className="size-3.5 text-[var(--color-danger)]" />} total={filtered.sent} totalLabel={text?.total_sent} rows={filtered.counterparties} side="out" hints={hints} network={network} locale={locale} text={text} copiedAddress={copiedAddress} onCopy={onCopy} />
+                    <Side title={text?.sent_title ?? 'Sent to'} icon={<ArrowUpRight className="size-3.5 text-[var(--color-danger)]" />} total={filtered.sent} totalLabel={totalSentLabel} emptyLabel={emptyLabel} tokenSymbol={tokenSymbol} rows={filtered.counterparties} side="out" hints={hints} network={network} locale={locale} text={text} tt={tt} copiedAddress={copiedAddress} onCopy={onCopy} />
                 )}
             </div>
             {hintsLoading && <p className="text-[11px] text-[var(--color-text-muted)]">{text?.hints_loading}</p>}
@@ -283,20 +358,57 @@ export function AccountFundsFlowTab({ address, network, locale, copiedAddress, o
 }) {
     const text = tt?.account_summary?.funds;
     const o = olympiaDict(tt);
+    const xrdAddress = getXrdAddress(network);
+    const isAccount = address.startsWith('account_');
     const [scope, setScope] = useState<NetworkScope>('all');
-    const { data: flow, isLoading, isError } = useFundsFlow(address, network);
-    const { data: hints, isLoading: hintsLoading } = useDestinationHints(address, network, !!flow && flow.sent > 0);
-    const { data: link } = useOlympiaLink(address, network);
-    const { data: olympia, isLoading: olympiaLoading } = useOlympiaFunds(link ? address : null);
+    const [picked, setPicked] = useState<{ forKey: string; resource: string } | null>(null);
+    const key = `${network}:${address}`;
+    const selectedResource = picked && picked.forKey === key ? picked.resource : xrdAddress;
+    const isXrd = selectedResource === xrdAddress;
+    const { symbol: tokenSymbol } = useTokenLabel(selectedResource, network);
 
-    const pills = link ? <NetworkScopePills o={o} value={scope} onChange={setScope} /> : null;
+    // Single API fetch returns XRD + `byResource` for all tokens in the window (0 extra Vercel/Gateway calls on token switch).
+    const { data: flow, isLoading, isError } = useFundsFlow(address, network);
+    const activeFlow: AccountFunds | undefined = flow
+        ? (flow.byResource?.[selectedResource]
+            ? {
+                ...flow.byResource[selectedResource],
+                resource: selectedResource,
+                availableResources: flow.availableResources,
+                byResource: flow.byResource,
+                more: flow.more,
+            }
+            : flow)
+        : undefined;
+    const { data: hints, isLoading: hintsLoading } = useDestinationHints(
+        address,
+        network,
+        isAccount && isXrd && !!activeFlow && activeFlow.sent > 0,
+    );
+    const { data: link } = useOlympiaLink(isAccount && isXrd ? address : '', network);
+    const { data: olympia, isLoading: olympiaLoading } = useOlympiaFunds(isAccount && isXrd && link ? address : null);
+
+    const availableResources = flow?.availableResources?.length ? flow.availableResources : [xrdAddress];
+    const tokenSelector = (
+        <FundsFlowTokenSelect
+            resources={availableResources}
+            selected={selectedResource}
+            network={network}
+            onChange={(res) => setPicked({ forKey: key, resource: res })}
+            placeholder={text?.token_placeholder ?? ''}
+            closeLabel={text?.filter_close ?? ''}
+            emptyLabel={text?.token_empty ?? ''}
+        />
+    );
+
+    const pills = isAccount && isXrd && link ? <NetworkScopePills o={o} value={scope} onChange={setScope} /> : null;
     const wrap = (body: React.ReactNode) => <div className="space-y-4">{pills}{body}</div>;
 
-    const showOlympia = !!link && scope !== 'babylon';
-    const showBabylon = !link || scope !== 'olympia';
+    const showOlympia = isAccount && isXrd && !!link && scope !== 'babylon';
+    const showBabylon = !showOlympia || scope !== 'olympia';
     if ((showBabylon && isLoading) || (showOlympia && olympiaLoading)) return wrap(<FundsFlowLoading text={text} />);
 
-    if (scope === 'olympia' && link) {
+    if (isAccount && isXrd && scope === 'olympia' && link) {
         if (!olympia) return wrap(<p className="text-xs font-semibold text-[var(--color-danger)]">{o.error ?? text?.error ?? ''}</p>);
         return wrap(
             <FundsFlowView
@@ -305,8 +417,11 @@ export function AccountFundsFlowTab({ address, network, locale, copiedAddress, o
                 network={network}
                 locale={locale}
                 text={text}
+                tt={tt}
                 copiedAddress={copiedAddress}
                 onCopy={onCopy}
+                tokenSymbol="XRD"
+                tokenSelector={tokenSelector}
                 extraNote={(
                     <p className="flex items-start gap-2 text-[11px] text-[var(--color-text-muted)]">
                         <OlympiaBadge o={o} />
@@ -317,21 +432,26 @@ export function AccountFundsFlowTab({ address, network, locale, copiedAddress, o
         );
     }
 
-    if (isError || !flow) return wrap(<p className="text-xs font-semibold text-[var(--color-danger)]">{text?.error ?? 'Could not read the transactions.'}</p>);
+    if (isError || !activeFlow) return wrap(<p className="text-xs font-semibold text-[var(--color-danger)]">{text?.error ?? 'Could not read the transactions.'}</p>);
 
-    const merged = scope === 'all' && olympia && olympia.txs > 0 ? { ...mergeFunds(flow, olympia), more: flow.more || olympia.more } : flow;
+    const merged = isAccount && isXrd && scope === 'all' && olympia && olympia.txs > 0
+        ? { ...mergeFunds(activeFlow, olympia), resource: activeFlow.resource, availableResources: activeFlow.availableResources, byResource: activeFlow.byResource, more: activeFlow.more || olympia.more }
+        : activeFlow;
     return wrap(
         <FundsFlowView
             flow={merged}
-            hints={hints}
-            hintsLoading={hintsLoading}
+            hints={isXrd ? hints : undefined}
+            hintsLoading={isXrd ? hintsLoading : false}
             exportFor={address}
             network={network}
             locale={locale}
             text={text}
+            tt={tt}
             copiedAddress={copiedAddress}
             onCopy={onCopy}
-            extraNote={merged !== flow && (
+            tokenSymbol={tokenSymbol}
+            tokenSelector={tokenSelector}
+            extraNote={merged !== activeFlow && (
                 <p className="flex items-start gap-2 text-[11px] text-[var(--color-text-muted)]">
                     <OlympiaBadge o={o} />
                     <span>{o.funds_merged_note}</span>

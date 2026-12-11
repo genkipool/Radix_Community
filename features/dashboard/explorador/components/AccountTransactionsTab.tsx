@@ -192,7 +192,7 @@ export function AccountTransactionsTab({
 
     const [scope, setScope] = useState<NetworkScope>('all');
     const [olympiaStarted, setOlympiaStarted] = useState(false);
-    const { data: olympiaLink } = useOlympiaLink(accountAddress, network);
+    const { data: olympiaLink } = useOlympiaLink(accountAddress.startsWith('account_') ? accountAddress : '', network);
     const o = olympiaDict(tt);
 
     const rangeOverlapsBabylon = !hasDateFilter || (activeEnd !== undefined && activeEnd >= '2023-09-28');
