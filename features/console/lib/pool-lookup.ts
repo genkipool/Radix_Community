@@ -86,6 +86,22 @@ export function parsePoolState(entity: unknown): PoolState | null {
 /** True when anyone at all can move the reserves: the pool can be drained. */
 export const isDrainable = (pool: Pick<PoolState, 'manager'>) => pool.manager.type === 'allowAll';
 
+export interface HeldPoolUnits {
+  /** Numeric pool units for display, share, and redemption estimates. */
+  units: number;
+  /** Exact 18-decimal string from Gateway (use for Max and redeem manifests). */
+  unitsRaw: string;
+}
+
+/** Exact and numeric pool units an account holds for `poolUnit`. */
+export function heldPoolUnits(
+  fungibles: ReadonlyArray<{ resourceAddress: string; amount: string }> | undefined,
+  poolUnit: string | undefined,
+): HeldPoolUnits {
+  const unitsRaw = (poolUnit ? fungibles?.find((f) => f.resourceAddress === poolUnit)?.amount : undefined) ?? '0';
+  return { units: Number(unitsRaw), unitsRaw };
+}
+
 /**
  * Share of the reserves `units` pool units redeem for, given the unit's total
  * supply. Mirrors the engine's pro-rata redemption (rounded down).

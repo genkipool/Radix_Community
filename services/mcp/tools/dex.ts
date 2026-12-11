@@ -128,7 +128,7 @@ export const getPoolPositionsTool = defineMcpTool({
               .map((u) =>
                 cliKeyValues([
                   ['Pool', `${u.name || u.pool.address} (${u.pool.address})`],
-                  ['Units', `${u.units} (${u.supply > 0 ? ((u.units / u.supply) * 100).toFixed(4) : 0} % of the pool)`],
+                  ['Units', `${u.unitsRaw} (${u.supply > 0 ? ((u.units / u.supply) * 100).toFixed(4) : 0} % of the pool)`],
                   ['Worth now', amounts(u.value)],
                   ['DEX', listingText(u.listing, network)],
                   ...(u.apr !== null ? ([['DEX APR', `${(u.apr * 100).toFixed(2)} %`]] as Array<[string, string]>) : []),
@@ -166,6 +166,7 @@ export const getPoolPositionsTool = defineMcpTool({
           poolUnit: u.pool.poolUnit,
           name: u.name || null,
           units: u.units,
+          unitsRaw: u.unitsRaw,
           supply: u.supply,
           value: u.value,
           dex: u.listing?.dex ?? null,

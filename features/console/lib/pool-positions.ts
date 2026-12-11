@@ -6,12 +6,16 @@
  * only counts as a position when both agree, so a token that merely claims a
  * pool is left out.
  */
-import { parsePoolState, redemptionValue, type PoolState } from './pool-lookup';
+import { isPositiveDecimal } from './decimal';
+import { heldPoolUnits, parsePoolState, redemptionValue, type PoolState } from './pool-lookup';
 import type { GatewayPost } from './resource-holders';
 
 export interface PoolUnitPosition {
   pool: PoolState;
+  /** Numeric units for display, share, and redemption estimates. */
   units: number;
+  /** Exact 18-decimal string from Gateway (use for Max and redeem manifests). */
+  unitsRaw: string;
   /** Total supply of the pool unit. */
   supply: number;
   /** What the units redeem for now, per resource. */
@@ -55,7 +59,7 @@ async function details(post: GatewayPost, addresses: string[], body: Record<stri
 
 /** The held fungibles that are units of a native pool, with what they redeem for. */
 export async function findPoolUnitPositions(post: GatewayPost, held: HeldFungible[]): Promise<PoolUnitPosition[]> {
-  const positive = held.filter((h) => Number(h.amount) > 0);
+  const positive = held.filter((h) => isPositiveDecimal(h.amount));
   if (!positive.length) return [];
   const resources = await details(post, positive.map((h) => h.resourceAddress));
   const candidates = resources.filter((r) => text(r, 'pool').startsWith('pool_'));
@@ -66,9 +70,9 @@ export async function findPoolUnitPositions(post: GatewayPost, held: HeldFungibl
     const poolItem = pools.find((p) => p.address === text(unit, 'pool'));
     const pool = poolItem ? parsePoolState(poolItem) : null;
     if (!pool || pool.poolUnit !== unit.address) return [];
-    const units = Number(positive.find((h) => h.resourceAddress === unit.address)!.amount);
+    const { units, unitsRaw } = heldPoolUnits(positive, unit.address);
     const supply = Number(unit.details?.total_supply ?? 0);
-    return [{ pool, units, supply, value: redemptionValue(pool.reserves, units, supply), name: text(poolItem, 'name') || text(unit, 'name') }];
+    return [{ pool, units, unitsRaw, supply, value: redemptionValue(pool.reserves, units, supply), name: text(poolItem, 'name') || text(unit, 'name') }];
   });
 }
 
