@@ -156,16 +156,9 @@ export function supportsFundsFlow(address: string | null | undefined): boolean {
   return FUNDS_FLOW_PREFIXES.some((prefix) => address.startsWith(prefix));
 }
 
-const ENTITY_TRANSACTIONS_PREFIXES = [
-  ...FUNDS_FLOW_PREFIXES,
-  'resource_',
-  'package_',
-] as const;
-
-/** True when the Gateway supports listing transactions affecting this global entity. */
+/** True when this entity can have on-ledger balance changes (amounts) in transactions. */
 export function supportsEntityTransactions(address: string | null | undefined): boolean {
-  if (!address) return false;
-  return ENTITY_TRANSACTIONS_PREFIXES.some((prefix) => address.startsWith(prefix));
+  return supportsFundsFlow(address);
 }
 
 const ENTITY_ASSETS_PREFIXES = [

@@ -1,23 +1,33 @@
 'use client';
-import { useState, type ReactNode } from 'react';
+import React, { Suspense, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { ChevronDown, Inbox } from 'lucide-react';
 
+import { useLanguage } from '@/context/LanguageContext';
 import { useResourceLabels } from '@/features/console/hooks/useResourceLabels';
 import { useAccountLockerList } from '@/features/console/hooks/useAccountLockerList';
 import { fetchLockerClaims, type LockerClaim } from '@/features/console/lib/locker-lookup';
 import type { GatewayPost } from '@/features/console/lib/resource-holders';
 import { dashboardRoutes } from '@/features/dashboard/lib/routes';
 import type { Network, TranslationsT } from '@/features/dashboard/types';
+import { getConfigEntries } from '@/features/dashboard/utils/resourceUtils';
 import { gatewayPost } from '@/services/gateway/bases';
 import { truncateAddress } from '@/utils/formatters';
 import { waitingLine } from '../utils/lockerClaims';
 import { hasSelectionInside } from '../utils/selectionUtils';
-import { PanelMetadataTab } from './EntityPanelShared';
+import { PanelConfigurationTab, PanelMetadataTab, PanelRawTab, PanelTabBar } from './EntityPanelShared';
 import { entityMeta, useExplorerEntity } from './ExplorerEntityCard';
+import { AccountFundsFlowTab } from './AccountFundsFlowTab';
+import { AccountTransactionsTab } from './AccountTransactionsTab';
 import { LockerDetails } from './LockerDetails';
 import { AddressChip, CopyButton, PlainSummary } from './SummaryCardKit';
+
+const LazyEntitySummaryTab = React.lazy(() =>
+    import('./ExpandableEntityBadge').then((m) => ({ default: m.EntitySummaryTab })),
+);
+
+type LockerRowTab = 'contents' | 'summary' | 'transactions' | 'funds' | 'metadata' | 'configuration' | 'raw';
 
 
 interface AccountLocker {
@@ -122,12 +132,26 @@ function LockerRow({
     tt?: Partial<TranslationsT['dashboard']['transactions']>;
 }) {
     const l = tt?.account_summary?.lockers;
+    const accT = tt?.account_summary;
+    const ec = useLanguage().t.dashboard?.entity_cards;
     const [open, setOpen] = useState(false);
+    const [activeTab, setActiveTab] = useState<LockerRowTab>('contents');
     const names = useResourceLabels(locker.waiting.map((claim) => claim.resource), network);
     const { data: entity } = useExplorerEntity(locker.address, network);
-    const { metadataItems } = entityMeta(entity);
-    const otherMetadata = metadataItems.filter((m) => m.key !== 'dapp_definition');
+    const { metadataItems, getMeta } = entityMeta(entity);
+    const configEntries = getConfigEntries((entity?.details as Record<string, unknown> | undefined)?.role_assignments, tt);
+    const hasBalances = ((entity?.fungible_resources?.items?.length ?? 0) + (entity?.non_fungible_resources?.items?.length ?? 0)) > 0;
     const copyTitle = l?.copy ?? 'Copy';
+
+    const lockerTabs: Array<{ key: LockerRowTab; label: string; tooltip?: string }> = [
+        { key: 'contents', label: ec?.locker?.contents_tab ?? '', tooltip: ec?.locker?.contents_tab_tooltip },
+        { key: 'summary', label: tt?.resource_panel_summary ?? '', tooltip: tt?.tab_summary_tooltip },
+        ...(hasBalances ? [{ key: 'transactions' as const, label: accT?.transactions_tab ?? '', tooltip: tt?.tab_transactions_tooltip }] : []),
+        { key: 'funds', label: accT?.funds?.label ?? '', tooltip: accT?.funds?.tooltip },
+        { key: 'metadata', label: tt?.resource_panel_metadata ?? '', tooltip: tt?.tab_metadata_tooltip },
+        { key: 'configuration', label: tt?.resource_panel_configuration ?? '', tooltip: tt?.tab_configuration_tooltip },
+        { key: 'raw', label: tt?.resource_panel_raw ?? '', tooltip: tt?.tab_raw_tooltip },
+    ];
 
     return (
         <div className="flex flex-col bg-[var(--color-surface)] border border-[var(--color-card-border)] rounded-xl">
@@ -169,21 +193,65 @@ function LockerRow({
             </div>
 
             {open && (
-                <div className="border-t border-[var(--color-card-border)] px-4 py-4 space-y-5 cursor-auto" onClick={(e) => e.stopPropagation()} role="presentation">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <AddressChip address={locker.address} copiedAddress={copiedAddress} onCopy={onCopy} copyTitle={copyTitle} />
-                        <Link href={dashboardRoutes.entity(locale, locker.address, { network })} className="text-xs font-bold text-[var(--color-primary)] hover:underline">
-                            {l?.open_locker ?? 'Open the locker card'} →
-                        </Link>
+                <div className="border-t border-[var(--color-card-border)] overflow-hidden cursor-auto" onClick={(e) => e.stopPropagation()} role="presentation">
+                    <PanelTabBar tabs={lockerTabs} activeTab={activeTab} onTabChange={setActiveTab} />
+                    <div className="px-4 py-4 space-y-4">
+                        {activeTab === 'contents' && (
+                            <>
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <AddressChip address={locker.address} copiedAddress={copiedAddress} onCopy={onCopy} copyTitle={copyTitle} />
+                                    <Link href={dashboardRoutes.entity(locale, locker.address, { network })} className="text-xs font-bold text-[var(--color-primary)] hover:underline">
+                                        {l?.open_locker ?? 'Open the locker card'} →
+                                    </Link>
+                                </div>
+                                <LockerDetails address={locker.address} account={account} network={network} locale={locale} copiedAddress={copiedAddress} onCopy={onCopy} />
+                            </>
+                        )}
+                        {activeTab === 'summary' && (
+                            <Suspense fallback={null}>
+                                <LazyEntitySummaryTab
+                                    address={locker.address}
+                                    entityData={entity ?? null}
+                                    entityName={getMeta('name') || locker.name}
+                                    iconUrl={getMeta('icon_url')}
+                                    metadataItems={metadataItems}
+                                    getMeta={getMeta}
+                                    tt={tt}
+                                    onCopy={onCopy}
+                                    copiedAddress={copiedAddress}
+                                    locale={locale}
+                                    network={network}
+                                />
+                            </Suspense>
+                        )}
+                        {activeTab === 'transactions' && (
+                            <AccountTransactionsTab
+                                accountAddress={locker.address}
+                                network={network as 'mainnet' | 'stokenet'}
+                                tt={tt}
+                                locale={locale}
+                            />
+                        )}
+                        {activeTab === 'funds' && (
+                            <AccountFundsFlowTab
+                                address={locker.address}
+                                network={network}
+                                locale={locale}
+                                copiedAddress={copiedAddress}
+                                onCopy={onCopy}
+                                tt={tt}
+                            />
+                        )}
+                        {activeTab === 'metadata' && (
+                            <PanelMetadataTab metadataItems={metadataItems} tt={tt} onCopy={onCopy} copiedAddress={copiedAddress} />
+                        )}
+                        {activeTab === 'configuration' && (
+                            <PanelConfigurationTab configEntries={configEntries} tt={tt} onCopy={onCopy} copiedAddress={copiedAddress} />
+                        )}
+                        {activeTab === 'raw' && (
+                            <PanelRawTab data={entity} tt={tt} onCopy={onCopy} copiedAddress={copiedAddress} />
+                        )}
                     </div>
-                    <LockerDetails address={locker.address} account={account} network={network} locale={locale} copiedAddress={copiedAddress} onCopy={onCopy} />
-                    {/* The dApp definition has its own card in the details above. */}
-                    {otherMetadata.length > 0 && (
-                        <div>
-                            <h4 className="text-[10px] uppercase tracking-wider font-bold text-[var(--color-text-muted)]">{tt?.resource_panel_metadata ?? 'Metadata'}</h4>
-                            <PanelMetadataTab metadataItems={otherMetadata} tt={tt} onCopy={onCopy} copiedAddress={copiedAddress} />
-                        </div>
-                    )}
                 </div>
             )}
         </div>

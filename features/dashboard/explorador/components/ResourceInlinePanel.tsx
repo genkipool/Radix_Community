@@ -15,6 +15,11 @@ import {
     PanelConfigurationTab,
     PanelRawTab,
 } from './EntityPanelShared';
+import { useLanguage } from '@/context/LanguageContext';
+import { useOlympiaResource } from '@/features/dashboard/services/olympiaApi';
+import { olympiaDict } from '../olympia/dict';
+import { ResourceOlympiaTab } from '../olympia/ResourceOlympiaTab';
+import { ResourceHoldersTab, ResourceSecurityTab } from './EntityExtraTabs';
 import { HeldResourcesList } from './HeldResourcesList';
 import { extractPoolReserves } from './UnderlyingTokensTab';
 import { ResourceInlinePanelProps } from '../types/components.types';
@@ -89,11 +94,12 @@ function resolvePoolAddressFromEntity(entity: GatewayEntityDetails | null): stri
     return undefined;
 }
 
-const BASE_RESOURCE_TABS = ['summary', 'metadata', 'configuration', 'raw'] as const;
-type ResourceTab = 'summary' | 'contributed_tokens' | 'metadata' | 'configuration' | 'raw';
+type ResourceTab = 'summary' | 'contributed_tokens' | 'security' | 'holders' | 'olympia' | 'metadata' | 'configuration' | 'raw';
 
 export function ResourceInlinePanel({ address, details, loading, onCopy, copiedAddress, tt, network, locale, isPoolUnit, userBalance, poolAddress, holder, pastState = false }: ResourceInlinePanelProps) {
     const [pickedTab, setPickedTab] = useState<ResourceTab | null>(null);
+    const ec = useLanguage().t.dashboard?.entity_cards;
+    const o = olympiaDict(tt);
 
     const well_known = tt?.well_known_tooltips as Record<string, string> | undefined;
     const type_tooltips = tt?.type_tooltips as Record<string, string> | undefined;
@@ -141,20 +147,42 @@ export function ResourceInlinePanel({ address, details, loading, onCopy, copiedA
     });
     const poolReserves = poolEntity ? extractPoolReserves(poolEntity as GatewayEntityDetails) : [];
 
-    // Pool units open on "Your position" first, followed by Summary (with pool reserves).
-    const RESOURCE_TABS: ResourceTab[] = hasPositionTab
-        ? ['contributed_tokens', 'summary', 'metadata', 'configuration', 'raw']
-        : [...BASE_RESOURCE_TABS];
+    const { data: olympia } = useOlympiaResource(
+        !pastState && ledger === 'mainnet' && address.startsWith('resource_rdx1') ? address : null,
+    );
 
-    const tabs = RESOURCE_TABS.map(key => ({
-        key,
-        label: key === 'contributed_tokens'
-            ? (accT?.contributed_tokens_position ?? '')
-            : (tt as Record<string, string | undefined>)?.[`resource_panel_${key}`] || (key.charAt(0).toUpperCase() + key.slice(1)),
-        tooltip: key === 'contributed_tokens'
-            ? tt?.tab_tokens_tooltip
-            : (tt as Record<string, string | undefined>)?.[`tab_${key}_tooltip`],
-    }));
+    // Match ResourceCard tabs: Summary, Security, Holders, (Olympia), Metadata, Configuration, Raw.
+    // Pool units open on "Your position" first.
+    const RESOURCE_TABS: ResourceTab[] = [
+        ...(hasPositionTab ? (['contributed_tokens'] as const) : []),
+        'summary',
+        'security',
+        ...(!pastState ? (['holders'] as const) : []),
+        ...(olympia ? (['olympia'] as const) : []),
+        'metadata',
+        'configuration',
+        'raw',
+    ];
+
+    const tabs = RESOURCE_TABS.map(key => {
+        if (key === 'contributed_tokens') {
+            return { key, label: accT?.contributed_tokens_position ?? '', tooltip: tt?.tab_tokens_tooltip };
+        }
+        if (key === 'security') {
+            return { key, label: ec?.security_tab ?? '', tooltip: ec?.security_tab_tooltip };
+        }
+        if (key === 'holders') {
+            return { key, label: ec?.holders_tab ?? '', tooltip: ec?.holders_tab_tooltip };
+        }
+        if (key === 'olympia') {
+            return { key, label: o.tab ?? '', tooltip: o.resource_tab_tooltip };
+        }
+        return {
+            key,
+            label: (tt as Record<string, string | undefined>)?.[`resource_panel_${key}`] || (key.charAt(0).toUpperCase() + key.slice(1)),
+            tooltip: (tt as Record<string, string | undefined>)?.[`tab_${key}_tooltip`],
+        };
+    });
 
     return (
         <div
@@ -246,6 +274,29 @@ export function ResourceInlinePanel({ address, details, loading, onCopy, copiedA
                                     </div>
                                 )}
                             </div>
+                        )}
+                        {activeTab === 'security' && <ResourceSecurityTab entityData={details} tt={tt} c={ec} />}
+                        {activeTab === 'holders' && (
+                            <ResourceHoldersTab
+                                resourceAddress={address}
+                                supply={Number(totalSupply) || 0}
+                                symbol={symbol}
+                                network={ledger}
+                                locale={locale ?? 'en'}
+                                copiedAddress={copiedAddress}
+                                onCopy={onCopy}
+                                tt={tt}
+                                c={ec}
+                            />
+                        )}
+                        {activeTab === 'olympia' && olympia && (
+                            <ResourceOlympiaTab
+                                r={olympia}
+                                tt={tt}
+                                locale={locale ?? 'en'}
+                                onCopy={onCopy}
+                                copiedAddress={copiedAddress}
+                            />
                         )}
                         {activeTab === 'metadata' && <PanelMetadataTab metadataItems={metadataItems} tt={tt} onCopy={onCopy} copiedAddress={copiedAddress} />}
                         {activeTab === 'contributed_tokens' && isPoolUnit && resolvedPoolAddress && totalSupply && (
