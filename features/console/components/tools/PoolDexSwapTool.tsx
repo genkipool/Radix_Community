@@ -25,7 +25,7 @@ import { useResourceLabels } from '../../hooks/useResourceLabels';
 import { useTransactionPreview } from '../../hooks/useTransactionPreview';
 import { accountFromQuery, consoleQueryParam, toolQuery } from '../../lib/console-query';
 import { isPositiveDecimal, lteDecimal, normalizeDecimal } from '../../lib/decimal';
-import { toDecimalString, type SwapPool } from '../../lib/dex-pools';
+import { toDecimalFloorString, type SwapPool } from '../../lib/dex-pools';
 import type { ConsoleToolSlug } from '../../types/console.types';
 import type { ConsoleToolProps } from '../ConsoleToolView';
 import { AccountPicker } from '../shared/AccountPicker';
@@ -133,7 +133,7 @@ export default function PoolDexSwapTool({ t }: ConsoleToolProps) {
   const applyPercent = (factor: number) => {
     const bal = Number(inputBalance);
     if (!(bal > 0)) return;
-    setRawAmount(factor === 1 ? inputBalance : toDecimalString(bal * factor, 8));
+    setRawAmount(factor === 1 ? inputBalance : toDecimalFloorString(bal * factor, 8));
     resetTxIfNeeded();
   };
 

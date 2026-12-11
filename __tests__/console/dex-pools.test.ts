@@ -236,7 +236,8 @@ describe('swapDexManifest & computeMinOutput', () => {
 
   it('computes slippage-protected minimum output strings safely', () => {
     expect(computeMinOutput(100, 1)).toBe('99');
-    expect(computeMinOutput(123.456789, 0.5)).toBe('122.83950506');
+    // 123.456789 * 0.995 = 122.839505055 -> floors (never rounds up) to 122.83950505
+    expect(computeMinOutput(123.456789, 0.5)).toBe('122.83950505');
     expect(computeMinOutput(0, 1)).toBe('');
     expect(computeMinOutput(100, 100)).toBe('');
   });

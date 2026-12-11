@@ -13,6 +13,7 @@ import { useWalletRequestScope } from '@/features/wallet/hooks/useWalletRequestS
 import { RadixNetworkId } from '@/features/wallet/constants/network';
 import { RADIX_TOKEN_ADDRESSES } from '@/features/wallet/constants/radix-addresses';
 import { buildMultiTransferManifest, TransferGroup, TransferItem } from '@/features/wallet/lib/manifest-builders';
+import { isPositiveDecimal, normalizeDecimal } from '@/features/console/lib/decimal';
 import { apiFetchEntityDetails, apiFetchTransactionDetails, apiFetchNonFungibleData } from '@/features/dashboard/services/apiClient';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SafeImage } from '@/components/ui/SafeImage';
@@ -144,7 +145,7 @@ function buildTransferGroups(assets: AssetItem[], destinationAddress: string): T
 
         const item: TransferItem = a.type === 'non_fungible'
             ? { type: 'non_fungible', resourceAddress: a.resourceAddress, nonFungibleLocalIds: a.nftId ? [a.nftId] : [] }
-            : { type: 'fungible', resourceAddress: a.resourceAddress, amount: parseFloat(a.amount || '0') };
+            : { type: 'fungible', resourceAddress: a.resourceAddress, amount: normalizeDecimal(a.amount || '') };
 
         const existing = destGroups.get(effDest);
         if (existing) {
@@ -156,7 +157,10 @@ function buildTransferGroups(assets: AssetItem[], destinationAddress: string): T
 
     const groups: TransferGroup[] = [];
     for (const [dest, items] of destGroups) {
-        const validItems = items.filter(i => (i.type === 'fungible' && (i.amount || 0) > 0) || (i.type === 'non_fungible' && i.nonFungibleLocalIds && i.nonFungibleLocalIds.length > 0));
+        const validItems = items.filter(i =>
+            (i.type === 'fungible' && typeof i.amount === 'string' && isPositiveDecimal(i.amount)) ||
+            (i.type === 'non_fungible' && i.nonFungibleLocalIds && i.nonFungibleLocalIds.length > 0)
+        );
         if (validItems.length === 0) continue;
         groups.push({ toAccountAddress: dest, items: validItems });
     }
