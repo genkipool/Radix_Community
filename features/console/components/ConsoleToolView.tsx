@@ -145,6 +145,8 @@ const TOOL_COMPONENTS: Record<ConsoleToolSlug, ComponentType<ConsoleToolProps>> 
   chat: ChatTool,
 };
 
+const SUPPORT_TELEGRAM_URL = 'https://t.me/radix_genkipool';
+
 interface ConsoleToolViewProps {
   slug: ConsoleToolSlug;
   dictionary?: Partial<Dictionary>;
@@ -170,6 +172,20 @@ export default function ConsoleToolView({ slug, dictionary }: ConsoleToolViewPro
           <p className="text-sm mt-1.5 leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
             {labels.description ?? ''}
           </p>
+          {t.supportTelegramPrefix && (
+            <p className="text-xs mt-1.5 leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
+              {t.supportTelegramPrefix}{' '}
+              <a
+                href={SUPPORT_TELEGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold underline underline-offset-2 hover:opacity-80 transition-opacity"
+                style={{ color: 'var(--color-primary)' }}
+              >
+                {SUPPORT_TELEGRAM_URL}
+              </a>
+            </p>
+          )}
         </div>
       </div>
 

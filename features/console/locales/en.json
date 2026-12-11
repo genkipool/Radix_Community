@@ -57,6 +57,7 @@
     },
     "heroTitle": "Console",
     "heroDescription": "The developer console for the Radix Network. Send tokens and NFTs, create fungible and non-fungible resources, deploy Scrypto packages, send raw transaction manifests, configure on-ledger metadata and convert Olympia addresses. Connect your wallet to start building.",
+    "supportTelegramPrefix": "For support, message us on Telegram",
     "cta_connect_wallet": "Connect your wallet",
     "featured": "Featured tools",
     "openTool": "Open tool",

@@ -57,6 +57,7 @@
     },
     "heroTitle": "Consola",
     "heroDescription": "La consola para desarrolladores de la Red Radix. Envía tokens y NFTs, crea recursos fungibles y no fungibles, despliega paquetes Scrypto, envía manifiestos de transacción, configura metadatos on-ledger y convierte direcciones Olympia. Conecta tu billetera para empezar a construir.",
+    "supportTelegramPrefix": "Para soporte, escribir al Telegram",
     "cta_connect_wallet": "Conecta tu billetera",
     "featured": "Herramientas destacadas",
     "openTool": "Abrir herramienta",
