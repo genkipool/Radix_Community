@@ -39,8 +39,10 @@ export interface PoolFormContext {
   isLoadingState: boolean;
   /** Total supply of the pool unit, for redemption maths. */
   poolUnitSupply: number | null;
-  /** Units of the chosen pool the account holds. */
+  /** Units of the chosen pool the account holds (numeric, for display/estimates). */
   heldUnits: number;
+  /** Exact decimal string of held pool units from Gateway, for Max and manifest validation. */
+  heldUnitsRaw: string;
   /** Proof of the manager badge, when the account holds it. */
   managerProof: PoolBadgeProof | null;
   /** Proof of the owner badge, when the account holds it. */
@@ -105,6 +107,8 @@ export function usePoolFormContext(): PoolFormContext {
     return badge ? { account, resource: badge.resource, nonFungibleId: badge.localId } : null;
   };
 
+  const heldUnitsRaw = fungibles.find((f) => f.resourceAddress === state?.poolUnit)?.amount ?? '0';
+
   return {
     account,
     setAccount,
@@ -115,7 +119,8 @@ export function usePoolFormContext(): PoolFormContext {
     state,
     isLoadingState: pool.startsWith('pool_') && isLoadingState,
     poolUnitSupply: poolUnitSupply ?? null,
-    heldUnits: Number(fungibles.find((f) => f.resourceAddress === state?.poolUnit)?.amount ?? 0),
+    heldUnits: Number(heldUnitsRaw),
+    heldUnitsRaw,
     managerProof: proofFor(state?.manager),
     ownerProof: proofFor(state?.owner),
   };

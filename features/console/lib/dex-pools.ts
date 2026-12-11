@@ -185,6 +185,20 @@ export function toDecimalString(value: number, digits = 18): string {
   return fixed.includes('.') ? fixed.replace(/0+$/, '').replace(/\.$/, '') : fixed;
 }
 
+/**
+ * Truncates (floors) a positive number to at most `digits` fractional digits
+ * without rounding up, so balances and slippage floors never exceed the true
+ * value.
+ */
+export function toDecimalFloorString(value: number, digits = 18): string {
+  if (!Number.isFinite(value) || value <= 0) return '0';
+  const d = Math.min(Math.max(0, Math.trunc(digits)), 18);
+  const fixed = value.toFixed(18);
+  const [int, frac = ''] = fixed.split('.');
+  const cut = d > 0 ? frac.slice(0, d).replace(/0+$/, '') : '';
+  return cut ? `${int}.${cut}` : int;
+}
+
 /** The other token's amount that matches `amount` of `from` at the reserves' ratio. */
 export function pairedAmount(reserves: Record<string, string>, from: string, to: string, amount: number): number {
   const a = Number(reserves[from]);
@@ -450,7 +464,8 @@ export function computeMinOutput(expectedOutput: number, slippagePct: number): s
   if (!(slippagePct >= 0) || slippagePct >= 100 || !Number.isFinite(slippagePct)) return '';
   const floor = expectedOutput * (1 - slippagePct / 100);
   if (!(floor > 0)) return '';
-  return toDecimalString(floor, 8);
+  const out = toDecimalFloorString(floor, 8);
+  return out === '0' ? '' : out;
 }
 
 /**

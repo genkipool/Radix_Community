@@ -33,7 +33,7 @@ export default function PoolRedeemTool({ t }: ConsoleToolProps) {
   const { positions: precision } = usePrecisionPositions(ctx.account, { withEstimates: false });
 
   const amount = normalizeDecimal(rawAmount);
-  const held = String(ctx.heldUnits);
+  const held = ctx.heldUnitsRaw;
   const amountError = !amount
     ? undefined
     : !isPositiveDecimal(amount)
@@ -42,7 +42,7 @@ export default function PoolRedeemTool({ t }: ConsoleToolProps) {
         ? form.balanceError
         : undefined;
 
-  const blockedReason = !state ? undefined : ctx.heldUnits <= 0 ? form.noUnits : undefined;
+  const blockedReason = !state ? undefined : !isPositiveDecimal(held) ? form.noUnits : undefined;
 
   const manifest =
     ctx.account && state && amount && !amountError && !blockedReason

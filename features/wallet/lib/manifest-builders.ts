@@ -596,9 +596,22 @@ CALL_METHOD
 export interface TransferItem {
   type: 'fungible' | 'non_fungible';
   resourceAddress: string;
-  amount?: number; // For fungibles
+  /** Exact decimal string (preferred, avoids float rounding) or positive number. */
+  amount?: string | number;
   nonFungibleLocalIds?: string[]; // For non-fungibles
 }
+
+const formatTransferAmount = (amount: string | number | undefined): string | null => {
+  if (typeof amount === 'string') {
+    const clean = amount.trim().replace(',', '.');
+    return /^\d+(\.\d{1,18})?$/.test(clean) && /[1-9]/.test(clean) ? clean : null;
+  }
+  if (typeof amount === 'number' && Number.isFinite(amount) && amount > 0) {
+    const fixed = amount.toFixed(18);
+    return fixed.includes('.') ? fixed.replace(/0+$/, '').replace(/\.$/, '') : fixed;
+  }
+  return null;
+};
 
 export interface TransferGroup {
   toAccountAddress: string;
@@ -615,13 +628,14 @@ export const buildMultiTransferManifest = (
   // 1. Withdrawals — one per item (no dedup, so amounts match TAKEs exactly)
   groups.forEach(group => {
     group.items.forEach(item => {
-      if (item.type === 'fungible' && item.amount) {
+      const amountStr = item.type === 'fungible' ? formatTransferAmount(item.amount) : null;
+      if (amountStr) {
         manifest += `
 CALL_METHOD
     Address("${fromAccountAddress}")
     "withdraw"
     Address("${item.resourceAddress}")
-    Decimal("${item.amount}")
+    Decimal("${amountStr}")
 ;
 `;
       } else if (item.type === 'non_fungible' && item.nonFungibleLocalIds && item.nonFungibleLocalIds.length > 0) {
@@ -641,11 +655,12 @@ CALL_METHOD
   // 2. Take from worktop and deposit to each item's destination
   groups.forEach(group => {
     group.items.forEach(item => {
-      if (item.type === 'fungible' && item.amount) {
+      const amountStr = item.type === 'fungible' ? formatTransferAmount(item.amount) : null;
+      if (amountStr) {
         manifest += `
 TAKE_FROM_WORKTOP
     Address("${item.resourceAddress}")
-    Decimal("${item.amount}")
+    Decimal("${amountStr}")
     Bucket("bucket${bucketIndex}")
 ;
 CALL_METHOD
