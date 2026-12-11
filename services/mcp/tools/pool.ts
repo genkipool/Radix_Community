@@ -22,7 +22,7 @@ import { badgeProblems, isXrd, reserveRisks, type BadgeProblem } from '@/feature
 import { poolFindings } from '@/features/console/lib/pool-security';
 import { gatherPoolSecurity } from '@/features/console/lib/security-data';
 import { getKnownTokensCached } from '@/services/gateway/knownTokens';
-import { heldBadgeFor, isDrainable, metadataTags, parsePoolState, redemptionValue, type PoolRule, type PoolState } from '@/features/console/lib/pool-lookup';
+import { heldBadgeFor, heldPoolUnits, isDrainable, metadataTags, parsePoolState, redemptionValue, type PoolRule, type PoolState } from '@/features/console/lib/pool-lookup';
 import {
   POOL_BLUEPRINTS,
   POOL_KINDS,
@@ -174,10 +174,10 @@ export const getPoolStateTool = defineMcpTool({
       const unitValue = supply > 0
         ? Object.fromEntries(state.resources.map((r) => [r, Number(state.reserves[r] ?? 0) / supply]))
         : {};
-      const heldUnits = Number(holdings?.fungibles.find((f) => f.resourceAddress === state.poolUnit)?.amount ?? 0);
+      const held = heldPoolUnits(holdings?.fungibles, state.poolUnit);
       const position =
-        holdings && heldUnits > 0 && supply > 0
-          ? { units: heldUnits, share: heldUnits / supply, redeemsFor: redemptionValue(state.reserves, heldUnits, supply) }
+        holdings && isPositiveDecimal(held.unitsRaw) && supply > 0
+          ? { units: held.units, unitsRaw: held.unitsRaw, share: held.units / supply, redeemsFor: redemptionValue(state.reserves, held.units, supply) }
           : null;
       const holds = (rule: PoolRule) => (holdings ? !!heldBadgeFor(rule, holdings.fungibles, holdings.nonFungibles) : undefined);
       const flowsOf = (who: string) => history?.byAccount[who] ?? { putIn: {}, takenOut: {} };
@@ -238,7 +238,7 @@ export const getPoolStateTool = defineMcpTool({
           ['Owner role', `${ruleText(state.owner, r.callers)}${state.ownerUpdatable ? '' : ' (fixed)'}`],
           ...(account
             ? ([
-                ['Account units', fmtUnits(r.position?.units ?? 0)],
+                ['Account units', r.position ? r.position.unitsRaw : '0'],
                 ...(r.position
                   ? ([
                       ['Share of the pool', `${fmtUnits(r.position.share * 100)} %`],

@@ -202,12 +202,15 @@ describe('pool unit positions', () => {
       [FAKE_UNIT]: unitEntity(FAKE_UNIT, POOL, '100'),
       [POOL]: poolEntity(POOL, DEX, UNIT, { [TOKEN]: '1000', [XRD]: '50' }),
     });
+    const exactUnits = '10.123456789012345678';
     const found = await findPoolUnitPositions(post, [
-      { resourceAddress: UNIT, amount: '10' },
+      { resourceAddress: UNIT, amount: exactUnits },
       { resourceAddress: FAKE_UNIT, amount: '10' },
     ]);
     expect(found).toHaveLength(1);
-    expect(found[0].value).toEqual({ [TOKEN]: 100, [XRD]: 5 });
+    expect(found[0].unitsRaw).toBe(exactUnits);
+    expect(found[0].value[TOKEN]).toBeCloseTo(101.23456789, 6);
+    expect(found[0].value[XRD]).toBeCloseTo(5.06172839, 6);
   });
 
   it('measures how a unit grew, from the ledger then and now', async () => {

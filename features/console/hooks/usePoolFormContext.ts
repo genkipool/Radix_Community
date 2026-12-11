@@ -7,7 +7,7 @@ import { apiFetchEntityDetails } from '@/features/dashboard/services/apiClient';
 import { useRadixWallet } from '@/features/wallet/hooks/useRadixWallet';
 import { networkOfAddress, otherNetworkOf } from '../lib/address-network';
 import { accountFromQuery, consoleQueryParam } from '../lib/console-query';
-import { heldBadgeFor, parsePoolState, type PoolState } from '../lib/pool-lookup';
+import { heldBadgeFor, heldPoolUnits, parsePoolState, type PoolState } from '../lib/pool-lookup';
 import type { PoolBadgeProof } from '../lib/pool-manifests';
 import type { AccountHoldings } from '../types/console.types';
 import { useAccountResources } from './useAccountResources';
@@ -107,7 +107,7 @@ export function usePoolFormContext(): PoolFormContext {
     return badge ? { account, resource: badge.resource, nonFungibleId: badge.localId } : null;
   };
 
-  const heldUnitsRaw = fungibles.find((f) => f.resourceAddress === state?.poolUnit)?.amount ?? '0';
+  const { units: heldUnits, unitsRaw: heldUnitsRaw } = heldPoolUnits(fungibles, state?.poolUnit);
 
   return {
     account,
@@ -119,7 +119,7 @@ export function usePoolFormContext(): PoolFormContext {
     state,
     isLoadingState: pool.startsWith('pool_') && isLoadingState,
     poolUnitSupply: poolUnitSupply ?? null,
-    heldUnits: Number(heldUnitsRaw),
+    heldUnits,
     heldUnitsRaw,
     managerProof: proofFor(state?.manager),
     ownerProof: proofFor(state?.owner),
