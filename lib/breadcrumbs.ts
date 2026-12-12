@@ -36,8 +36,11 @@ const SECTION_LABEL_KEY: Record<string, string> = {
   'google-wallet': 'google_wallet',
   hyperscale: 'hyperscale',
   infrastructure: 'infrastructure',
+  privacy: 'privacy',
   'radix-dao': 'radix_dao',
   seal: 'seal',
+  support: 'support',
+  terms: 'terms',
 };
 
 /** Second-level segments under `/dashboard` that are real pages. */

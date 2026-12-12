@@ -1,0 +1,581 @@
+{
+  "seo": {
+    "support": {
+      "title": "Soporte y Centro de Ayuda | Radix Community",
+      "description": "Ayuda verificada para Radix Community: conexión de Radix Wallet, staking, Radix Seal, Consola de Desarrolladores, servidor MCP, reporte de errores, seguridad y contacto directo.",
+      "keywords": [
+        "Soporte Radix Community",
+        "Ayuda Radix Wallet",
+        "Contacto GenkiPool",
+        "Preguntas frecuentes Radix Seal",
+        "Centro de ayuda Radix DLT"
+      ]
+    },
+    "terms": {
+      "title": "Términos de Servicio | Radix Community",
+      "description": "Términos de Servicio de Radix Community (radix-community.genkipool.com): arquitectura no custodial, licencia libre AGPL-3.0, límites de API, Radix Seal e integraciones de terceros.",
+      "keywords": [
+        "Términos de servicio Radix Community",
+        "AGPL-3.0",
+        "portal Web3 no custodial",
+        "condiciones de uso Radix DLT"
+      ]
+    },
+    "privacy": {
+      "title": "Política de Privacidad | Radix Community",
+      "description": "Política de Privacidad verificada de Radix Community: cookies propias, almacenamiento en localStorage e IndexedDB, sesiones ROLA en Supabase, límites en Upstash Redis, analítica de Vercel y Cloudflare, y tus derechos.",
+      "keywords": [
+        "Política de privacidad Radix Community",
+        "Privacidad Radix Wallet ROLA",
+        "Radix Seal conocimiento cero",
+        "cookies y localStorage"
+      ]
+    }
+  },
+  "legal": {
+    "common": {
+      "brand": "Radix Community",
+      "lastUpdatedLabel": "Última actualización",
+      "lastUpdatedDate": "12 de diciembre de 2026",
+      "effectiveLabel": "Vigente desde",
+      "tocTitle": "En esta página",
+      "navLabel": "Navegación legal y de soporte",
+      "tabs": {
+        "support": "Centro de Soporte",
+        "privacy": "Política de Privacidad",
+        "terms": "Términos de Servicio"
+      },
+      "verifiedBadge": "Verificado con el código fuente actual",
+      "operatorNote": "Mantenido por GenkiPool y colaboradores de código abierto (AGPL-3.0) · Portal comunitario independiente",
+      "backToTop": "Volver arriba",
+      "questionsTitle": "¿Tienes dudas sobre este documento?",
+      "questionsBody": "Si necesitas aclaraciones, deseas ejercer algún derecho de privacidad o detectas cualquier imprecisión, contáctanos desde el Centro de Soporte o por correo electrónico.",
+      "questionsCta": "Ir al Centro de Soporte",
+      "sourceCodeCta": "Inspeccionar código fuente en GitHub"
+    },
+    "support": {
+      "badge": "Ayuda y Soporte Comunitario",
+      "heroBrand": "Centro de",
+      "heroTitle": "Soporte",
+      "heroSubtitle": "Guías verificadas, canales comunitarios oficiales, divulgación responsable de seguridad y contacto directo con los mantenedores de Radix Community.",
+      "scamAlert": {
+        "title": "Recordatorio de seguridad: Nunca te pediremos tu frase semilla",
+        "body": "Los mantenedores de Radix Community y GenkiPool jamás te pedirán tu frase de recuperación de 24 palabras, claves privadas, PIN ni te solicitarán enviar XRD para «verificar», «sincronizar» o «desbloquear» una cuenta. Todas las acciones se firman únicamente dentro de tu propia Radix Wallet."
+      },
+      "quickStats": [
+        {
+          "label": "Arquitectura",
+          "value": "100% No Custodial"
+        },
+        {
+          "label": "Licencia del Código",
+          "value": "AGPL-3.0 Código Abierto"
+        },
+        {
+          "label": "Redes Soportadas",
+          "value": "Mainnet y Stokenet"
+        },
+        {
+          "label": "Contacto Directo",
+          "value": "radixgenkipool@gmail.com"
+        }
+      ],
+      "channelsTitle": "Canales de Soporte Verificados",
+      "channelsSubtitle": "Elige el canal más adecuado según tu consulta, reporte de error o incidencia técnica.",
+      "channels": [
+        {
+          "id": "email",
+          "badge": "Directo",
+          "title": "Correo del Mantenedor",
+          "description": "Contacta directamente con GenkiPool para incidencias del portal, solicitudes de privacidad o borrado de datos, pilotos institucionales o reportes de seguridad.",
+          "actionLabel": "radixgenkipool@gmail.com",
+          "href": "mailto:radixgenkipool@gmail.com",
+          "external": false
+        },
+        {
+          "id": "github",
+          "badge": "Código Abierto",
+          "title": "GitHub Issues y PRs",
+          "description": "Reporta errores, propón mejoras, audita nuestro código fuente público o envía un Pull Request al repositorio de Radix Community.",
+          "actionLabel": "Abrir repositorio en GitHub",
+          "href": "https://github.com/genkipool/Radix_Community/issues",
+          "external": true
+        },
+        {
+          "id": "discord",
+          "badge": "Tiempo Real",
+          "title": "Discord de Radix",
+          "description": "Conecta con desarrolladores del ecosistema, validadores y miembros de la comunidad para soporte sobre Scrypto, billetera y dApps.",
+          "actionLabel": "Unirse a Discord",
+          "href": "https://discord.gg/radixdlt",
+          "external": true
+        },
+        {
+          "id": "telegram",
+          "badge": "Soporte Directo",
+          "title": "Telegram de Soporte GenkiPool",
+          "description": "Canal directo de soporte para Radix Community y las herramientas de la Consola Web3, incidencias y ayuda técnica.",
+          "actionLabel": "t.me/radix_genkipool",
+          "href": "https://t.me/radix_genkipool",
+          "external": true
+        },
+        {
+          "id": "forum",
+          "badge": "En el Portal",
+          "title": "Foro Comunitario",
+          "description": "Participa en debates técnicos, propuestas de gobernanza y preguntas detalladas directamente en este portal.",
+          "actionLabel": "Visitar el Foro",
+          "href": "/forum",
+          "external": false
+        },
+        {
+          "id": "docs",
+          "badge": "Autoayuda",
+          "title": "Docs, Academia y Wiki",
+          "description": "Consulta la documentación técnica, los tutoriales de Scrypto y la Radix Wiki mantenida por la comunidad.",
+          "actionLabel": "Explorar Documentación",
+          "href": "/docs",
+          "external": false
+        }
+      ],
+      "faqTitle": "Preguntas Frecuentes",
+      "faqSubtitle": "Respuestas precisas verificadas directamente contra la implementación actual del portal.",
+      "faqAllCategory": "Todos los temas",
+      "faqCategories": {
+        "wallet": "Billetera y Sesión",
+        "staking": "Staking y Explorador",
+        "seal": "Radix Seal y Privacidad",
+        "developers": "Consola y MCP",
+        "general": "General y Terceros"
+      },
+      "faqs": [
+        {
+          "category": "wallet",
+          "question": "¿Cómo funciona la conexión con Radix Wallet y tenéis acceso a mis claves?",
+          "answer": "La conexión utiliza el Radix dApp Toolkit oficial y autenticación criptográfica ROLA (Radix Off-Ledger Authentication). Tus claves privadas y frase de recuperación nunca salen de tu Radix Wallet. Una vez verificada la firma, el servidor establece una cookie propia HttpOnly firmada (radix-session) que solo guarda tu dirección pública de identidad, etiqueta de persona y direcciones públicas de cuentas seleccionadas."
+        },
+        {
+          "category": "wallet",
+          "question": "¿Cuánto dura mi sesión de billetera y cómo puedo desconectarme?",
+          "answer": "Las sesiones activas tienen una duración renovable de hasta 180 días (se refirman automáticamente como máximo una vez al día mientras navegas). Al pulsar Desconectar en el menú de la billetera, la cookie radix-session se elimina inmediatamente mediante /api/auth/radix/logout."
+        },
+        {
+          "category": "wallet",
+          "question": "¿Puedo cambiar entre Mainnet y Stokenet?",
+          "answer": "Sí. Usa el selector de red en el menú de la billetera para alternar entre Radix Mainnet y Stokenet. Tu preferencia se guarda en la cookie radix_active_network y el portal gestiona las sesiones de Mainnet y Stokenet de forma independiente."
+        },
+        {
+          "category": "staking",
+          "question": "¿Por qué las métricas de validadores o recompensas pueden tardar un momento en actualizarse?",
+          "answer": "Los listados de validadores, el historial de staking y las recompensas se consultan desde la Radix Babylon Gateway API (mainnet.radixdlt.com / stokenet.radixdlt.com) y se cachean en Upstash Redis y en el localStorage de tu navegador para acelerar la carga. Verifica siempre los detalles definitivos en tu Radix Wallet antes de firmar."
+        },
+        {
+          "category": "staking",
+          "question": "¿Dónde se guardan los contactos de Mi Agenda?",
+          "answer": "Todos los nombres, alias y notas que añades en Mi Agenda se almacenan exclusivamente en el localStorage de tu navegador. Nunca se suben a nuestros servidores ni se escriben en la blockchain."
+        },
+        {
+          "category": "seal",
+          "question": "¿Guardáis en vuestros servidores los archivos que firmo o cifro con Radix Seal?",
+          "answer": "No. El cálculo de hashes (BLAKE2b-256), el cifrado de contenedores (.radixseal.enc) y el descifrado se ejecutan íntegramente en tu navegador. Los contenedores cifrados y adjuntos del chat seguro se guardan localmente en IndexedDB con expiración automática a las 24 horas. Las transferencias P2P opcionales se realizan directamente entre navegadores vía WebRTC (con señalización efímera en Supabase Realtime y STUN/TURN para atravesar NAT). Para sellos de tiempo RFC 3161 fuera de cadena, solo se reenvía el hash criptográfico de la firma —nunca el documento— a la Autoridad de Sellado de Tiempo (freetsa.org por defecto)."
+        },
+        {
+          "category": "seal",
+          "question": "He perdido mi archivo original o contraseña de cifrado de Radix Seal. ¿Podéis recuperarlo?",
+          "answer": "No. Al ser Radix Seal estrictamente no custodial y de conocimiento cero, jamás disponemos de tus archivos, texto plano ni claves de cifrado. Las pruebas on-chain únicamente registran un hash irreversible BLAKE2b-256, direcciones públicas y marcas de tiempo de consenso."
+        },
+        {
+          "category": "developers",
+          "question": "¿Cuáles son los límites de peticiones (rate limits) del servidor MCP y las APIs públicas?",
+          "answer": "Para mantener la estabilidad del portal para todos los usuarios, aplicamos límites por IP en ventana fija: 300 req/min para /api/mcp y lecturas del archivo Olympia, 120 req/min para endpoints de firma y verificación, 60 req/min para Radix Engine Toolkit (/api/ret/*) y consultas históricas de cuenta, 30 req/min para votos de protocolo, 20 req/min para autenticación, 10 req/min para refresco de caché y 5 req/hora para formularios de contacto/soporte."
+        },
+        {
+          "category": "developers",
+          "question": "¿Cómo conecto un agente de IA al servidor MCP de Radix Community?",
+          "answer": "Visita /console/mcp para ver la configuración del endpoint MCP en vivo, o instala la skill de código abierto radix-community-web con `npx skills add genkipool/Radix_Community`, tal como se documenta en nuestro repositorio de GitHub."
+        },
+        {
+          "category": "general",
+          "question": "Tengo un problema con una compra con tarjeta en Comprar XRD (Alchemy Pay). ¿Quién lo gestiona?",
+          "answer": "El módulo Comprar XRD integra a Alchemy Pay (ramp.alchemypay.org), un proveedor externo e independiente de pasarela fiat-a-cripto. Radix Community no procesa pagos, no custodia fondos fiat ni realiza verificación KYC. Para pedidos pendientes, tarjetas rechazadas o verificación KYC, contacta directamente con el soporte de Alchemy Pay indicando tu ID de orden."
+        },
+        {
+          "category": "general",
+          "question": "¿Es este el sitio web oficial de RDX Works o de la Radix Foundation?",
+          "answer": "No. Radix Community (radix-community.genkipool.com) es un portal comunitario independiente de código abierto desarrollado y mantenido por GenkiPool y colaboradores bajo licencia AGPL-3.0. No está operado ni respaldado oficialmente por RDX Works Ltd., Radix Publishing Ltd. ni Radix Foundation."
+        },
+        {
+          "category": "general",
+          "question": "¿Cómo reporto una vulnerabilidad de seguridad o solicito la eliminación de mis datos?",
+          "answer": "Escríbenos a radixgenkipool@gmail.com indicando en el asunto Divulgación de Seguridad o Solicitud de Privacidad, o utiliza el formulario de contacto de esta página. Para eliminar un registro de sesión de billetera, indica la dirección pública de identidad (identity_...) que deseas borrar de nuestra tabla wallet_sessions."
+        }
+      ],
+      "security": {
+        "title": "Divulgación Responsable de Seguridad",
+        "body": "Si descubres una vulnerabilidad de seguridad en Radix Community (autenticación, endpoints API, XSS/CSP, criptografía de Radix Seal o configuración de servidor), repórtala de forma privada a radixgenkipool@gmail.com antes de abrir un issue público para que podamos investigarla y corregirla con rapidez.",
+        "checklist": [
+          "Incluye pasos para reproducirla, la URL o ruta API afectada y el impacto potencial.",
+          "No realices pruebas contra sesiones de otros usuarios ni ataques de denegación de servicio.",
+          "No incluyas nunca claves privadas reales ni frases semilla en un reporte."
+        ]
+      },
+      "form": {
+        "title": "Enviar una Solicitud de Soporte",
+        "subtitle": "Los mensajes se envían directamente a radixgenkipool@gmail.com mediante Resend (límite de 5 envíos por hora por IP para evitar spam).",
+        "categoryLabel": "Motivo de la consulta",
+        "categories": {
+          "general": "Consulta general",
+          "bug": "Reporte de error / Incidencia técnica",
+          "wallet": "Billetera, Staking o Explorador",
+          "seal": "Radix Seal / Consola / MCP",
+          "privacy": "Solicitud de privacidad o borrado de datos",
+          "security": "Divulgación de seguridad"
+        },
+        "emailLabel": "Tu correo electrónico",
+        "emailPlaceholder": "tu@ejemplo.com",
+        "pageLabel": "Página afectada o dirección pública (opcional)",
+        "pagePlaceholder": "ej. /es/console/sign-document o account_rdx1...",
+        "messageLabel": "¿En qué podemos ayudarte?",
+        "messagePlaceholder": "Describe el problema, el comportamiento esperado, la red (Mainnet/Stokenet) o tu solicitud. Nunca pegues frases semilla ni claves privadas.",
+        "charCount": "{count} / 2000",
+        "submit": "Enviar mensaje",
+        "sending": "Enviando...",
+        "successTitle": "Mensaje enviado",
+        "successBody": "Gracias. Tu solicitud de soporte ha sido entregada a nuestro equipo en radixgenkipool@gmail.com.",
+        "sendAnother": "Enviar otro mensaje",
+        "errors": {
+          "errorInvalidInput": "Introduce un correo electrónico válido y un mensaje de entre 10 y 2000 caracteres.",
+          "errorRateLimited": "Demasiadas solicitudes desde tu IP. Espera un poco antes de enviar otro mensaje (límite: 5 por hora).",
+          "errorApi": "El servicio de correo no ha podido entregar el mensaje en este momento. Puedes escribir directamente a radixgenkipool@gmail.com.",
+          "errorGeneric": "Ha ocurrido un error inesperado. Inténtalo de nuevo o escribe directamente a radixgenkipool@gmail.com."
+        },
+        "emailSubjectPrefix": "[Soporte Radix Community]",
+        "emailMetaCategory": "Motivo",
+        "emailMetaSender": "Correo de respuesta",
+        "emailMetaContext": "Página / contexto",
+        "emailMetaLocale": "Idioma"
+      }
+    },
+    "privacy": {
+      "badge": "Protección de Datos y Transparencia",
+      "heroBrand": "Política de",
+      "heroTitle": "Privacidad",
+      "heroSubtitle": "Desglose completo y verificable de qué datos procesa Radix Community, qué permanece exclusivamente en tu navegador, qué servicios externos se utilizan y cómo ejercer tus derechos.",
+      "summaryCards": [
+        {
+          "title": "Sin Claves Privadas ni Frases Semilla",
+          "body": "La autenticación usa pruebas criptográficas ROLA. Nuestro servidor solo conoce direcciones públicas de Radix y etiquetas de persona."
+        },
+        {
+          "title": "Herramientas de Conocimiento Cero",
+          "body": "Radix Seal calcula hashes, cifra y descifra archivos localmente en tu navegador. Tus archivos nunca pasan por nuestros servidores."
+        },
+        {
+          "title": "Sin Rastreadores Publicitarios ni Venta de Datos",
+          "body": "No vendemos datos personales ni cargamos píxeles publicitarios. Solo usamos analítica agregada respetuosa con la privacidad (Vercel y Cloudflare)."
+        },
+        {
+          "title": "Código Abierto y Auditable",
+          "body": "Cada cookie, tabla de base de datos y llamada API descrita aquí puede verificarse en nuestro repositorio público AGPL-3.0 en GitHub."
+        }
+      ],
+      "sections": [
+        {
+          "id": "controller",
+          "title": "1. Responsable del Portal y Ámbito de Aplicación",
+          "paragraphs": [
+            "Esta Política de Privacidad se aplica al portal web Radix Community accesible en https://radix-community.genkipool.com (el «Portal»), incluyendo sus páginas públicas, la Consola de Desarrolladores, las herramientas de Radix Seal y los endpoints API/MCP.",
+            "El Portal es un proyecto comunitario independiente de código abierto desarrollado y mantenido por GenkiPool y colaboradores bajo la licencia GNU Affero General Public License v3.0 (AGPL-3.0). No está operado por RDX Works Ltd., Radix Publishing Ltd., Radix Foundation ni Radix DAO LLC.",
+            "Para cualquier consulta sobre privacidad o para ejercer tus derechos de protección de datos, contacta directamente con el responsable en radixgenkipool@gmail.com."
+          ]
+        },
+        {
+          "id": "data-we-collect",
+          "title": "2. Datos que Procesamos y Base Legal",
+          "paragraphs": [
+            "Aplicamos un principio estricto de minimización de datos. Según las funciones que decidas utilizar, el Portal procesa las siguientes categorías limitadas de información:"
+          ],
+          "bullets": [
+            "Datos de Autenticación de Billetera (al conectar Radix Wallet): Dirección pública de identidad de Radix (identity_...), etiqueta de persona, direcciones públicas de cuentas seleccionadas (account_...), etiquetas de cuenta, identificadores de apariencia y red activa (Mainnet o Stokenet). Se almacenan en nuestra base de datos PostgreSQL en Supabase (tabla wallet_sessions, protegida mediante Row Level Security) y en una cookie de sesión HttpOnly firmada (radix-session). Los retos criptográficos ROLA de un solo uso se guardan en auth_challenges y caducan automáticamente a los 5 minutos.",
+            "Formularios de Soporte y Contacto: Cuando envías el formulario de Soporte o el de Piloto Institucional, procesamos el correo electrónico, motivo, contexto/URL opcional y mensaje que introduces, únicamente para atender y responder tu solicitud a través de Resend hacia radixgenkipool@gmail.com.",
+            "Metadatos de Seguridad y Rate Limiting: Los endpoints públicos (/api/mcp, /api/auth/*, /api/ret/*, /api/sign/*, /api/olympia/* y acciones de contacto) procesan tu dirección IP de forma transitoria en memoria y en contadores de ventana fija de Upstash Redis (claves rl:<policy>:<ip>:<windowStart>) para prevenir abusos y ataques de denegación de servicio. Los contadores expiran automáticamente al finalizar cada ventana (1 minuto en APIs; 1 hora en formularios de correo).",
+            "Cabeceras de Detección de Idioma: Al visitar la raíz del sitio sin prefijo de idioma, nuestro proxy de Next.js lee tu cookie lang, la cabecera Accept-Language y la cabecera de país de la plataforma (cf-ipcountry o x-vercel-ip-country) únicamente en memoria para redirigirte a /es o /en, sin almacenar esta información.",
+            "Métricas Agregadas de Uso y Rendimiento: Utilizamos Vercel Web Analytics, Vercel Speed Insights y Cloudflare Web Analytics para medir visitas agregadas y métricas Core Web Vitals sin rastreo publicitario entre sitios."
+          ]
+        },
+        {
+          "id": "cookies",
+          "title": "3. Cookies Propias que Utilizamos",
+          "paragraphs": [
+            "El Portal utiliza exclusivamente cookies propias funcionales y de sesión estrictamente necesarias. No instalamos cookies publicitarias de terceros."
+          ],
+          "table": {
+            "headers": [
+              "Cookie",
+              "Finalidad",
+              "Seguridad y Duración"
+            ],
+            "rows": [
+              [
+                "radix-session",
+                "Guarda un JWT firmado (HS256) con tu identidad pública de Radix, etiqueta de persona y direcciones públicas compartidas para Mainnet/Stokenet.",
+                "HttpOnly, SameSite=Lax, Secure (producción); hasta 180 días renovables (se renueva tras 24h de uso); se elimina al instante al Desconectar."
+              ],
+              [
+                "theme",
+                "Recuerda el tema visual elegido (Radix Claro/Oscuro, Oro Claro/Oscuro, Radix Original Claro/Oscuro) para evitar parpadeos al cargar.",
+                "Propia, SameSite=Lax; 1 año (31.536.000 s)."
+              ],
+              [
+                "lang",
+                "Recuerda el idioma seleccionado (es o en) para el enrutamiento automático de idioma.",
+                "Propia; preferencia persistente."
+              ],
+              [
+                "client-tz",
+                "Guarda la zona horaria IANA de tu navegador (ej. Europe/Madrid) para formatear fechas de manera coherente entre servidor y cliente.",
+                "Propia; 1 año (31.536.000 s)."
+              ],
+              [
+                "radix_active_network",
+                "Recuerda si estás consultando Mainnet o Stokenet.",
+                "Propia; preferencia persistente."
+              ]
+            ]
+          }
+        },
+        {
+          "id": "local-storage",
+          "title": "4. Almacenamiento Exclusivo en tu Navegador (localStorage e IndexedDB)",
+          "paragraphs": [
+            "Varias funciones de productividad y privacidad almacenan información únicamente en tu propio dispositivo. Estos datos nunca se envían ni se guardan en los servidores de Radix Community:"
+          ],
+          "bullets": [
+            "Mi Agenda (localStorage): Los nombres, categorías y notas personalizadas que asignas a direcciones de Radix permanecen estrictamente en tu navegador.",
+            "Estado de Interfaz de Billetera y Dashboard (localStorage): Orden y visibilidad de secciones del modal de billetera, barra lateral anclada, última cuenta usada en staking y cachés locales de hidratación para validadores y recompensas por época.",
+            "Consola de Desarrolladores y Docs (localStorage): Manifiestos de transacción guardados, borradores de intercambios atómicos, estado del playground, borradores locales de documentación y puntuaciones máximas locales de Radix Invaders.",
+            "Contenedores Cifrados de Radix Seal y Adjuntos de Chat Seguro (IndexedDB): Los fragmentos cifrados (.radixseal.enc) y adjuntos del chat se almacenan localmente en IndexedDB en tu dispositivo y se eliminan automáticamente a las 24 horas. Las transferencias P2P ocurren directamente entre navegadores mediante WebRTC en memoria RAM."
+          ]
+        },
+        {
+          "id": "blockchain",
+          "title": "5. Datos Públicos e Inmutables en la Blockchain",
+          "paragraphs": [
+            "Radix DLT es un libro mayor público y descentralizado. Cualquier transacción que firmes y envíes mediante tu Radix Wallet —incluyendo transferencias, staking, votos de gobernanza, creación de tokens o pruebas on-chain de Radix Seal— queda registrada permanentemente en la red pública de Radix.",
+            "En las pruebas on-chain de Radix Seal solo se escriben hashes criptográficos irreversibles BLAKE2b-256, direcciones públicas y marcas de tiempo de consenso; nunca el contenido del archivo ni nombres personales. Debido a la naturaleza inmutable y descentralizada de la blockchain, Radix Community no puede modificar, ocultar ni borrar datos registrados en la red Radix."
+          ]
+        },
+        {
+          "id": "third-parties",
+          "title": "6. Infraestructura Externa y Subencargados",
+          "paragraphs": [
+            "Para operar con fiabilidad, el Portal interactúa con los siguientes servicios de infraestructura y proveedores externos verificados, cada uno regido por su propia política de privacidad:"
+          ],
+          "table": {
+            "headers": [
+              "Servicio",
+              "Función en Radix Community",
+              "Datos Involucrados"
+            ],
+            "rows": [
+              [
+                "Vercel (Alojamiento, Analytics, Speed Insights)",
+                "Alojamiento web, ejecución serverless y métricas agregadas de tráfico y rendimiento Web Vitals.",
+                "Registros HTTP estándar y métricas agregadas anonimizadas de visitas y rendimiento."
+              ],
+              [
+                "Cloudflare Web Analytics",
+                "Analítica agregada sin cookies (static.cloudflareinsights.com).",
+                "Métricas agregadas de páginas vistas y rendimiento sin perfiles publicitarios."
+              ],
+              [
+                "Supabase (PostgreSQL y Realtime)",
+                "Tablas wallet_sessions y auth_challenges en servidor; canales efímeros de señalización WebRTC para Radix Seal/Chat P2P.",
+                "Direcciones públicas de identidad/cuenta, nonces ROLA de 5 minutos y señalización efímera SDP/ICE."
+              ],
+              [
+                "Upstash Redis",
+                "Caché compartida de datos públicos de la red Radix y límites de peticiones por IP.",
+                "Cachés públicas on-chain y contadores transitorios de IP (TTL de 1 min a 1 hora)."
+              ],
+              [
+                "Resend",
+                "Envío transaccional de correos para los formularios de Soporte y Piloto Institucional.",
+                "Dirección de correo y mensaje enviados voluntariamente por el usuario."
+              ],
+              [
+                "Radix Babylon Gateway API",
+                "Lectura del estado público del ledger, transacciones, cuentas, recursos y validadores (mainnet.radixdlt.com / stokenet.radixdlt.com).",
+                "Direcciones públicas y hashes de transacción consultados por el usuario."
+              ],
+              [
+                "Autoridad de Sellado de Tiempo RFC 3161 (freetsa.org / DigiCert)",
+                "Sellado temporal criptográfico opcional para firmas fuera de cadena en Radix Seal.",
+                "Únicamente un hash criptográfico de la firma; nunca el documento original."
+              ],
+              [
+                "Google STUN y metered.ca TURN",
+                "Resolución NAT para conexiones WebRTC P2P cifradas de extremo a extremo en Radix Seal y Chat.",
+                "Metadatos de conexión de red (IP/candidatos ICE) necesarios para establecer el canal cifrado."
+              ],
+              [
+                "Alchemy Pay (ramp.alchemypay.org)",
+                "Iframe opcional integrado en el flujo Comprar XRD para adquirir XRD con moneda fiat.",
+                "Gestionado directamente por Alchemy Pay dentro de su iframe (incluyendo KYC, pagos y permisos opcionales de cámara/micrófono)."
+              ],
+              [
+                "CoinGecko y Google Fonts",
+                "Consultas de precio de mercado de XRD desde servidor (CoinGecko) y carga de tipografía Inter (Google Fonts).",
+                "Peticiones de precio desde servidor (sin PII del usuario) y solicitudes estándar de fuentes web."
+              ]
+            ]
+          }
+        },
+        {
+          "id": "retention-security",
+          "title": "7. Plazos de Conservación y Medidas de Seguridad",
+          "paragraphs": [
+            "Conservamos los datos en servidor únicamente durante el tiempo necesario para su finalidad:"
+          ],
+          "bullets": [
+            "Los retos ROLA (auth_challenges) caducan a los 5 minutos.",
+            "Los contadores de rate limiting en Upstash Redis expiran automáticamente tras 1 minuto (APIs) o 1 hora (formularios de correo).",
+            "Los archivos de Radix Seal en IndexedDB se eliminan automáticamente de tu dispositivo a las 24 horas.",
+            "La cookie de sesión (radix-session) expira tras 180 días de inactividad o de inmediato al pulsar Desconectar.",
+            "Los registros de wallet_sessions en Supabase se mantienen mientras la sesión esté activa para conservar la consistencia entre redes y pueden eliminarse bajo solicitud.",
+            "Entre las medidas técnicas activas se incluyen Content-Security-Policy (CSP) estricta, HSTS (Strict-Transport-Security), X-Frame-Options: DENY, Referrer-Policy: strict-origin-when-cross-origin, Row Level Security (RLS) en Supabase, cookies HttpOnly/SameSite/Secure y validación de entradas con Zod."
+          ]
+        },
+        {
+          "id": "your-rights",
+          "title": "8. Tus Derechos de Privacidad y Cómo Ejercerlos",
+          "paragraphs": [
+            "Según tu jurisdicción (incluyendo la UE/EEE bajo el RGPD, UK GDPR y California bajo CCPA/CPRA), tienes derecho a solicitar el acceso, rectificación, portabilidad o supresión de los datos personales que conservemos sobre ti, así como a oponerte o limitar determinados tratamientos y presentar una reclamación ante tu autoridad local de protección de datos.",
+            "Puedes ejercer la mayoría de controles de forma inmediata: desconecta tu Radix Wallet para borrar radix-session, o limpia las cookies, localStorage e IndexedDB desde la configuración de tu navegador.",
+            "Para solicitar la eliminación de un registro de wallet_sessions o de correos previos de soporte, escribe a radixgenkipool@gmail.com indicando tu dirección pública de identidad (identity_...) o el correo utilizado. Ten en cuenta que las transacciones públicas en la blockchain de Radix no pueden ser eliminadas."
+          ]
+        },
+        {
+          "id": "children-changes",
+          "title": "9. Menores y Actualizaciones de esta Política",
+          "paragraphs": [
+            "Este Portal no está dirigido a menores de 16 años y no recopilamos conscientemente datos personales de menores.",
+            "Podemos actualizar esta Política de Privacidad cuando cambie la arquitectura, las cookies o las integraciones del Portal. La fecha de «Última actualización» en la cabecera refleja la última revisión verificada, y todo el historial de cambios es auditable en nuestro repositorio de GitHub."
+          ]
+        }
+      ]
+    },
+    "terms": {
+      "badge": "Acuerdo Legal y Licencia Libre",
+      "heroBrand": "Términos de",
+      "heroTitle": "Servicio",
+      "heroSubtitle": "Condiciones claras y transparentes que rigen el uso del portal Radix Community, la Consola de Desarrolladores, Radix Seal, el servidor MCP y su código abierto.",
+      "summaryCards": [
+        {
+          "title": "Portal Comunitario Independiente",
+          "body": "Desarrollado por GenkiPool y colaboradores para el ecosistema Radix. No está operado ni avalado por RDX Works ni Radix Foundation."
+        },
+        {
+          "title": "Estrictamente No Custodial",
+          "body": "Conservas la custodia total de tus claves y activos. Cada transacción blockchain se revisa y firma únicamente en tu Radix Wallet."
+        },
+        {
+          "title": "Solo Informativo — Sin Asesoramiento",
+          "body": "Los precios, métricas de staking, vistas de gobernanza y guías son informativos y nunca constituyen asesoramiento financiero, fiscal ni legal."
+        },
+        {
+          "title": "Código Abierto AGPL-3.0",
+          "body": "El código fuente es público bajo GNU AGPL-3.0. El software y los servicios alojados se ofrecen «tal cual», sin garantías."
+        }
+      ],
+      "sections": [
+        {
+          "id": "acceptance",
+          "title": "1. Aceptación y Naturaleza Independiente",
+          "paragraphs": [
+            "Al acceder o utilizar Radix Community en https://radix-community.genkipool.com (el «Portal»), incluyendo su interfaz web, la Consola de Desarrolladores, las herramientas de Radix Seal y los endpoints API/MCP, aceptas estos Términos de Servicio y nuestra Política de Privacidad.",
+            "Radix Community es un proyecto comunitario independiente de código abierto desarrollado y mantenido por GenkiPool y colaboradores. No está operado, patrocinado, respaldado ni garantizado oficialmente por RDX Works Ltd., Radix Publishing Ltd., Radix Foundation ni Radix DAO LLC. Las referencias a «Radix», «Radix DLT», «Scrypto», «Cerberus» y «XRD» son descriptivas de la red pública Radix y pertenecen a sus respectivos titulares."
+          ]
+        },
+        {
+          "id": "non-custodial",
+          "title": "2. Naturaleza No Custodial y Responsabilidad del Usuario",
+          "paragraphs": [
+            "El Portal es estrictamente no custodial. Nunca generamos, almacenamos, transmitimos ni tenemos acceso a tus claves privadas, frases de recuperación o PINs de billetera, ni podemos congelar, revertir o recuperar activos digitales.",
+            "Toda acción on-chain —como staking, unstaking, transferencias, señalización de gobernanza, ejecución de manifiestos o registro de pruebas de Radix Seal— debe ser revisada y aprobada explícitamente por ti dentro de tu propia Radix Wallet. Las transacciones blockchain son irreversibles una vez confirmadas en el ledger de Radix. Eres el único responsable de verificar manifiestos, direcciones de destino, importes y red seleccionada (Mainnet frente a Stokenet) antes de firmar."
+          ]
+        },
+        {
+          "id": "no-advice",
+          "title": "3. Ausencia de Asesoramiento Financiero, Fiscal o Legal",
+          "paragraphs": [
+            "Todos los precios de mercado (obtenidos de CoinGecko), comisiones de validadores, estimaciones de APY, calculadoras de staking, estadísticas del explorador, archivo histórico de Olympia, resúmenes de gobernanza, artículos del blog y contenidos educativos del Portal tienen carácter exclusivamente informativo y divulgativo.",
+            "Nada en el Portal constituye asesoramiento financiero, de inversión, fiscal o legal, ni una recomendación o invitación para comprar, vender, hacer staking o mantener XRD o cualquier otro activo digital. Los activos digitales conllevan riesgos relevantes de mercado, técnicos y regulatorios."
+          ]
+        },
+        {
+          "id": "tools-and-apis",
+          "title": "4. Consola de Desarrolladores, Servidor MCP y Uso Justo",
+          "paragraphs": [
+            "El Portal ofrece utilidades técnicas como constructores de manifiestos, codificadores/decodificadores SBOR, herramientas del Radix Engine Toolkit (/api/ret/*), consultas del archivo histórico Olympia y un servidor Model Context Protocol (/api/mcp) para agentes de IA.",
+            "Para proteger la infraestructura compartida, las solicitudes están sujetas a límites de tasa por IP (incluyendo 300 req/min para /api/mcp y lecturas Olympia, 120 req/min para firma/verificación, 60 req/min para RET y snapshots históricos de cuenta, 30 req/min para votos de protocolo, 20 req/min para autenticación, 10 req/min para refresco de caché y 5 req/hora para formularios de contacto). Aceptas no eludir estos límites, no generar tráfico de denegación de servicio ni realizar scraping abusivo que perjudique la disponibilidad del Portal."
+          ]
+        },
+        {
+          "id": "radix-seal",
+          "title": "5. Radix Seal (Firma, Cifrado y Chat Seguro)",
+          "paragraphs": [
+            "Radix Seal proporciona cálculo local de hashes criptográficos (BLAKE2b-256), firma de documentos (on-chain o fuera de cadena con sellos temporales RFC 3161 opcionales), cifrado local de archivos (.radixseal.enc) y chat/transferencia P2P cifrada.",
+            "Aunque estas herramientas generan evidencia criptográfica verificable de integridad y autoría vinculada a una billetera, el valor jurídico y la admisibilidad de las firmas electrónicas varían según la jurisdicción y el caso de uso. Radix Community no emite certificaciones legales ni actúa como prestador cualificado de servicios de confianza (QTSP eIDAS).",
+            "Dado que los archivos y claves de cifrado nunca abandonan tu dispositivo, eres el único responsable de conservar copias de seguridad de tus documentos originales, pruebas firmadas y claves/contraseñas. Los contenedores almacenados en IndexedDB caducan automáticamente a las 24 horas y no podemos recuperarlos."
+          ]
+        },
+        {
+          "id": "third-party-services",
+          "title": "6. Servicios de Terceros, Pasarelas y Enlaces del Ecosistema",
+          "paragraphs": [
+            "El Portal integra o enlaza con servicios externos independientes, como Alchemy Pay (pasarela fiat Comprar XRD), KuCoin, Astrolescent, Radix Wallet (iOS/Android/Chrome), dApps externas, juegos, Radix Wiki, GitHub, Discord, Telegram, X y YouTube.",
+            "No controlamos, auditamos ni garantizamos sitios web, contratos inteligentes, exchanges ni procesadores de pago de terceros. Cuando utilizas Alchemy Pay o cualquier dApp o exchange externo, tu relación se rige exclusivamente por sus propios términos de servicio, política de privacidad, comisiones y controles KYC/AML. Radix Community nunca es parte en tus operaciones fiat o cripto."
+          ]
+        },
+        {
+          "id": "acceptable-use",
+          "title": "7. Uso Aceptable y Conducta Comunitaria",
+          "paragraphs": [
+            "Al utilizar el Portal, el Foro, los formularios de Soporte o las APIs públicas, te comprometes a no:"
+          ],
+          "bullets": [
+            "Realizar phishing, suplantación de identidad, estafas, distribución de malware o solicitud de frases semilla.",
+            "Infringir leyes aplicables, sanciones o derechos de propiedad intelectual de terceros.",
+            "Intentar acceder sin autorización a servidores, bases de datos o sesiones de otros usuarios.",
+            "Enviar spam, envíos masivos automatizados de formularios o contenido abusivo o ilícito."
+          ]
+        },
+        {
+          "id": "open-source",
+          "title": "8. Licencia de Código Abierto (AGPL-3.0) y Propiedad Intelectual",
+          "paragraphs": [
+            "El código fuente del Portal se publica en https://github.com/genkipool/Radix_Community bajo la licencia GNU Affero General Public License v3.0 (AGPL-3.0). Puedes inspeccionar, bifurcar, modificar y redistribuir el código cumpliendo estrictamente las condiciones de la licencia AGPL-3.0 (incluyendo la obligación de ofrecer el código fuente modificado cuando se ejecute como servicio de red).",
+            "Las marcas comerciales, logotipos y librerías de terceros pertenecen a sus respectivos propietarios y se utilizan conforme a sus licencias."
+          ]
+        },
+        {
+          "id": "disclaimer-liability",
+          "title": "9. Exclusión de Garantías y Limitación de Responsabilidad",
+          "paragraphs": [
+            "De conformidad con las secciones 15 y 16 de la licencia GNU AGPL-3.0 y en la máxima medida permitida por la ley aplicable, el Portal y todas sus herramientas, APIs y contenidos se proporcionan «TAL CUAL» y «SEGÚN DISPONIBILIDAD», sin garantías de ningún tipo —expresas, implícitas ni legales—, incluyendo garantías de comerciabilidad, idoneidad para un fin concreto, exactitud, disponibilidad ininterrumpida o ausencia de infracción.",
+            "En la máxima medida permitida por la ley, GenkiPool y los colaboradores de Radix Community no serán responsables de ningún daño directo, indirecto, incidental, especial, consecuente o punitivo —incluyendo pérdida de fondos, activos digitales, recompensas de staking, claves, archivos, beneficios o datos— derivado del uso o imposibilidad de uso del Portal, servicios de terceros o la red Radix."
+          ]
+        },
+        {
+          "id": "changes-contact",
+          "title": "10. Modificaciones y Contacto",
+          "paragraphs": [
+            "Podemos actualizar estos Términos de Servicio para reflejar nuevas funcionalidades, requisitos legales o cambios técnicos. Las modificaciones entran en vigor al publicarse en esta página con una nueva fecha de «Última actualización». El uso continuado del Portal tras su publicación implica la aceptación de los términos vigentes.",
+            "Cualquier consulta sobre estos Términos puede enviarse a radixgenkipool@gmail.com o a través de nuestro Centro de Soporte."
+          ]
+        }
+      ]
+    }
+  }
+}

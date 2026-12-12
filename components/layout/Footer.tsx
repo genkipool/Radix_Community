@@ -150,17 +150,21 @@ export default function Footer() {
               <div className="h-5 w-64" />
             )}
           </div>
-          <div className="flex gap-8">
+          <div className="flex flex-wrap justify-center gap-6 sm:gap-8">
             <Link
-              href="#under-construction"
-              onClick={(e) => handleLinkClick(e, '#under-construction')}
+              href={localize('/support')}
+              className="text-[var(--color-text-muted)] hover:text-[var(--color-primary)] text-[13px] font-semibold transition-colors opacity-70 hover:opacity-100"
+            >
+              {t.footer?.support}
+            </Link>
+            <Link
+              href={localize('/privacy')}
               className="text-[var(--color-text-muted)] hover:text-[var(--color-primary)] text-[13px] font-semibold transition-colors opacity-70 hover:opacity-100"
             >
               {t.footer?.privacy}
             </Link>
             <Link
-              href="#under-construction"
-              onClick={(e) => handleLinkClick(e, '#under-construction')}
+              href={localize('/terms')}
               className="text-[var(--color-text-muted)] hover:text-[var(--color-primary)] text-[13px] font-semibold transition-colors opacity-70 hover:opacity-100"
             >
               {t.footer?.terms}

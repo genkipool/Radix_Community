@@ -1,0 +1,581 @@
+{
+  "seo": {
+    "support": {
+      "title": "Support & Help Center | Radix Community",
+      "description": "Get verified help for Radix Community: wallet connection, staking, Radix Seal, Developer Console, MCP server, bug reports, security disclosures, and direct contact.",
+      "keywords": [
+        "Radix Community support",
+        "Radix Wallet help",
+        "GenkiPool contact",
+        "Radix Seal FAQ",
+        "Radix DLT help center"
+      ]
+    },
+    "terms": {
+      "title": "Terms of Service | Radix Community",
+      "description": "Terms of Service for Radix Community (radix-community.genkipool.com): non-custodial architecture, AGPL-3.0 open-source license, API rate limits, Radix Seal, and third-party integrations.",
+      "keywords": [
+        "Radix Community terms of service",
+        "AGPL-3.0",
+        "non-custodial Web3 portal",
+        "Radix DLT community terms"
+      ]
+    },
+    "privacy": {
+      "title": "Privacy Policy | Radix Community",
+      "description": "Verified Privacy Policy for Radix Community: first-party cookies, localStorage and IndexedDB storage, Supabase ROLA sessions, Upstash Redis rate limiting, Vercel and Cloudflare analytics, and your data rights.",
+      "keywords": [
+        "Radix Community privacy policy",
+        "Radix Wallet ROLA privacy",
+        "Radix Seal zero knowledge",
+        "cookies and localStorage"
+      ]
+    }
+  },
+  "legal": {
+    "common": {
+      "brand": "Radix Community",
+      "lastUpdatedLabel": "Last updated",
+      "lastUpdatedDate": "December 12, 2026",
+      "effectiveLabel": "Effective",
+      "tocTitle": "On this page",
+      "navLabel": "Legal & Support navigation",
+      "tabs": {
+        "support": "Support Center",
+        "privacy": "Privacy Policy",
+        "terms": "Terms of Service"
+      },
+      "verifiedBadge": "Verified against live codebase",
+      "operatorNote": "Operated by GenkiPool & open-source contributors (AGPL-3.0) · Independent community portal",
+      "backToTop": "Back to top",
+      "questionsTitle": "Questions about this document?",
+      "questionsBody": "If you need clarification, want to exercise a privacy right, or found an inaccuracy, reach out directly through our Support Center or email us.",
+      "questionsCta": "Go to Support Center",
+      "sourceCodeCta": "Inspect source code on GitHub"
+    },
+    "support": {
+      "badge": "Help & Community Support",
+      "heroBrand": "Support",
+      "heroTitle": "Center",
+      "heroSubtitle": "Verified guides, official community channels, security reporting, and direct contact with the Radix Community maintainers.",
+      "scamAlert": {
+        "title": "Security reminder: We will never ask for your seed phrase",
+        "body": "Radix Community and GenkiPool maintainers will never ask for your 24-word recovery phrase, private keys, wallet PIN, or ask you to send XRD to \"verify\", \"sync\", or \"unlock\" an account. All actions are signed strictly inside your own Radix Wallet."
+      },
+      "quickStats": [
+        {
+          "label": "Architecture",
+          "value": "100% Non-Custodial"
+        },
+        {
+          "label": "Source License",
+          "value": "AGPL-3.0 Open Source"
+        },
+        {
+          "label": "Networks Supported",
+          "value": "Mainnet & Stokenet"
+        },
+        {
+          "label": "Direct Contact",
+          "value": "radixgenkipool@gmail.com"
+        }
+      ],
+      "channelsTitle": "Verified Support Channels",
+      "channelsSubtitle": "Choose the fastest channel for your question, bug report, or technical issue.",
+      "channels": [
+        {
+          "id": "email",
+          "badge": "Direct",
+          "title": "Maintainer Email",
+          "description": "Reach GenkiPool directly for portal issues, privacy/data deletion requests, institutional pilots, or responsible security disclosures.",
+          "actionLabel": "radixgenkipool@gmail.com",
+          "href": "mailto:radixgenkipool@gmail.com",
+          "external": false
+        },
+        {
+          "id": "github",
+          "badge": "Open Source",
+          "title": "GitHub Issues & PRs",
+          "description": "Report bugs, request features, inspect our public codebase, or submit a pull request to the Radix Community repository.",
+          "actionLabel": "Open GitHub repository",
+          "href": "https://github.com/genkipool/Radix_Community/issues",
+          "external": true
+        },
+        {
+          "id": "discord",
+          "badge": "Real-Time",
+          "title": "Radix Discord",
+          "description": "Connect with ecosystem developers, validators, and community members for Scrypto, wallet, and dApp troubleshooting.",
+          "actionLabel": "Join Discord",
+          "href": "https://discord.gg/radixdlt",
+          "external": true
+        },
+        {
+          "id": "telegram",
+          "badge": "Direct Support",
+          "title": "GenkiPool Support Telegram",
+          "description": "Direct support channel for Radix Community & Web3 Console tools, bug follow-ups, and technical assistance.",
+          "actionLabel": "t.me/radix_genkipool",
+          "href": "https://t.me/radix_genkipool",
+          "external": true
+        },
+        {
+          "id": "forum",
+          "badge": "On-Site",
+          "title": "Community Forum",
+          "description": "Participate in structured technical debates, governance discussions, and long-form Q&A directly on this portal.",
+          "actionLabel": "Visit Forum",
+          "href": "/forum",
+          "external": false
+        },
+        {
+          "id": "docs",
+          "badge": "Self-Service",
+          "title": "Docs, Academy & Wiki",
+          "description": "Explore technical documentation, Scrypto tutorials, and the community-maintained Radix Wiki for architecture references.",
+          "actionLabel": "Browse Documentation",
+          "href": "/docs",
+          "external": false
+        }
+      ],
+      "faqTitle": "Frequently Asked Questions",
+      "faqSubtitle": "Accurate answers verified against the current portal implementation.",
+      "faqAllCategory": "All topics",
+      "faqCategories": {
+        "wallet": "Wallet & Auth",
+        "staking": "Staking & Explorer",
+        "seal": "Radix Seal & Privacy",
+        "developers": "Console & MCP",
+        "general": "General & Third Parties"
+      },
+      "faqs": [
+        {
+          "category": "wallet",
+          "question": "How does connecting my Radix Wallet work, and do you ever access my keys?",
+          "answer": "Connection uses the official Radix dApp Toolkit and ROLA (Radix Off-Ledger Authentication) cryptographic challenge verification. Your private keys and recovery phrase never leave your Radix Wallet. Once verified, the server sets a first-party HttpOnly JWT cookie (radix-session) containing only your public identity address, persona label, and selected public account addresses so you stay signed in across reloads."
+        },
+        {
+          "category": "wallet",
+          "question": "How long does my wallet session stay active, and how do I sign out?",
+          "answer": "Active sessions last up to 180 days on a rolling basis (automatically re-signed at most once per day while you browse). Clicking Disconnect in the wallet menu immediately clears the radix-session cookie via /api/auth/radix/logout."
+        },
+        {
+          "category": "wallet",
+          "question": "Can I switch between Mainnet and Stokenet?",
+          "answer": "Yes. Use the network selector in the wallet menu to switch between Radix Mainnet and Stokenet. Your preference is saved in the radix_active_network cookie, and the portal stores Mainnet and Stokenet sessions independently."
+        },
+        {
+          "category": "staking",
+          "question": "Why might validator metrics or staking rewards take a moment to update?",
+          "answer": "Validator lists, staking history, and reward metrics are queried from the Radix Babylon Gateway API (mainnet.radixdlt.com / stokenet.radixdlt.com) and cached in Upstash Redis and your browser's localStorage for fast loading. Always verify final transaction details inside your Radix Wallet before signing."
+        },
+        {
+          "category": "staking",
+          "question": "Where does my Address Book data live?",
+          "answer": "All custom labels, aliases, and notes you add in My Address Book are stored exclusively in your browser's localStorage. They are never uploaded to our servers or written on-chain."
+        },
+        {
+          "category": "seal",
+          "question": "Do your servers store files I sign or encrypt with Radix Seal?",
+          "answer": "No. Document hashing (BLAKE2b-256), encryption (.radixseal.enc containers), and decryption happen locally in your browser. Encrypted containers and secure chat attachments are persisted locally in your browser's IndexedDB with automatic 24-hour expiration. Optional peer-to-peer transfers use WebRTC directly between browsers (with ephemeral Supabase Realtime signaling and STUN/TURN NAT traversal). For off-ledger RFC 3161 timestamps, only the cryptographic hash of the signature—never the document—is relayed to the Time Stamping Authority (freetsa.org by default)."
+        },
+        {
+          "category": "seal",
+          "question": "I lost my original file or encryption passphrase for Radix Seal. Can you recover it?",
+          "answer": "No. Because Radix Seal is strictly non-custodial and zero-knowledge, we never possess your files, plaintext, or encryption keys. On-ledger proofs only store an irreversible BLAKE2b-256 hash, public addresses, and consensus timestamps."
+        },
+        {
+          "category": "developers",
+          "question": "What are the rate limits on the MCP Server and public API endpoints?",
+          "answer": "To keep the portal responsive for everyone, per-IP fixed-window rate limits apply: 300 req/min for /api/mcp and Olympia archive reads, 120 req/min for signing/verification endpoints, 60 req/min for Radix Engine Toolkit (/api/ret/*) and account-at snapshots, 30 req/min for protocol votes, 20 req/min for authentication, 10 req/min for cache refreshes, and 5 req/hour for contact/support email forms."
+        },
+        {
+          "category": "developers",
+          "question": "How do I connect an AI coding agent to the Radix Community MCP server?",
+          "answer": "Visit /console/mcp for the live MCP endpoint configuration, or install the open-source radix-community-web skill via `npx skills add genkipool/Radix_Community` as documented in our GitHub repository."
+        },
+        {
+          "category": "general",
+          "question": "I have an issue with a card purchase on Buy XRD (Alchemy Pay). Who handles it?",
+          "answer": "The Buy XRD widget embeds Alchemy Pay (ramp.alchemypay.org), an independent third-party fiat-to-crypto provider. Radix Community does not process payments, hold fiat funds, or perform KYC. For pending orders, card declines, or KYC verification issues, please contact Alchemy Pay support directly with your Alchemy Pay order ID."
+        },
+        {
+          "category": "general",
+          "question": "Is this the official RDX Works / Radix Foundation website?",
+          "answer": "No. Radix Community (radix-community.genkipool.com) is an independent, open-source community portal developed and maintained by GenkiPool and contributors under the AGPL-3.0 license. It is not officially operated or endorsed by RDX Works Ltd., Radix Publishing Ltd., or Radix Foundation."
+        },
+        {
+          "category": "general",
+          "question": "How do I report a security vulnerability or request data deletion?",
+          "answer": "Email radixgenkipool@gmail.com with the subject line indicating Security Disclosure or Privacy Request, or use the contact form below. For wallet session deletion, include the public identity address (identity_...) you want removed from our wallet_sessions table."
+        }
+      ],
+      "security": {
+        "title": "Responsible Security Disclosure",
+        "body": "If you discover a security vulnerability in Radix Community (authentication, API endpoints, XSS/CSP, Radix Seal cryptography, or server configuration), please report it privately to radixgenkipool@gmail.com before opening a public issue so we can investigate and patch it promptly.",
+        "checklist": [
+          "Include steps to reproduce, affected URL or API route, and potential impact.",
+          "Do not test against other users' sessions or attempt denial-of-service floods.",
+          "Never include real private keys or seed phrases in a report."
+        ]
+      },
+      "form": {
+        "title": "Send a Support Request",
+        "subtitle": "Messages are delivered directly to radixgenkipool@gmail.com via Resend (limited to 5 submissions per hour per IP to prevent spam).",
+        "categoryLabel": "Topic",
+        "categories": {
+          "general": "General question",
+          "bug": "Bug report / Technical issue",
+          "wallet": "Wallet, Staking or Explorer",
+          "seal": "Radix Seal / Console / MCP",
+          "privacy": "Privacy or data deletion request",
+          "security": "Security disclosure"
+        },
+        "emailLabel": "Your email address",
+        "emailPlaceholder": "you@example.com",
+        "pageLabel": "Affected page or public address (optional)",
+        "pagePlaceholder": "e.g. /en/console/sign-document or account_rdx1...",
+        "messageLabel": "How can we help?",
+        "messagePlaceholder": "Describe the issue, expected behavior, network (Mainnet/Stokenet), or your request. Never paste seed phrases or private keys.",
+        "charCount": "{count} / 2000",
+        "submit": "Send message",
+        "sending": "Sending...",
+        "successTitle": "Message sent",
+        "successBody": "Thank you. Your support request has been delivered to our team at radixgenkipool@gmail.com.",
+        "sendAnother": "Send another message",
+        "errors": {
+          "errorInvalidInput": "Please enter a valid email address and a message between 10 and 2000 characters.",
+          "errorRateLimited": "Too many requests from your IP. Please wait a while before sending another message (limit: 5 per hour).",
+          "errorApi": "The email service could not deliver your message right now. You can email radixgenkipool@gmail.com directly.",
+          "errorGeneric": "An unexpected error occurred. Please try again or email radixgenkipool@gmail.com directly."
+        },
+        "emailSubjectPrefix": "[Radix Community Support]",
+        "emailMetaCategory": "Topic",
+        "emailMetaSender": "Reply-to email",
+        "emailMetaContext": "Affected page / context",
+        "emailMetaLocale": "Language"
+      }
+    },
+    "privacy": {
+      "badge": "Data Protection & Transparency",
+      "heroBrand": "Privacy",
+      "heroTitle": "Policy",
+      "heroSubtitle": "A complete, verifiable breakdown of what Radix Community stores, what stays exclusively in your browser, which third-party services are called, and how to exercise your rights.",
+      "summaryCards": [
+        {
+          "title": "No Private Keys or Seed Phrases",
+          "body": "Authentication uses ROLA cryptographic proofs. Only public Radix addresses and persona labels are ever seen by our server."
+        },
+        {
+          "title": "Zero-Knowledge Document Tools",
+          "body": "Radix Seal hashes, encrypts, and decrypts files locally in your browser. Files never touch our servers."
+        },
+        {
+          "title": "No Ad Trackers or Data Sales",
+          "body": "We do not sell personal data or load advertising pixels. Only aggregated privacy-focused analytics (Vercel & Cloudflare) are used."
+        },
+        {
+          "title": "Open & Auditable Codebase",
+          "body": "Every cookie, database table, and API call listed below can be independently verified in our public AGPL-3.0 GitHub repository."
+        }
+      ],
+      "sections": [
+        {
+          "id": "controller",
+          "title": "1. Who Operates This Site & Scope",
+          "paragraphs": [
+            "This Privacy Policy applies to the Radix Community web portal accessible at https://radix-community.genkipool.com (the \"Portal\"), including its public web pages, Developer Console, Radix Seal tools, and API/MCP endpoints.",
+            "The Portal is an independent, open-source community project developed and maintained by GenkiPool and community contributors under the GNU Affero General Public License v3.0 (AGPL-3.0). It is not operated by RDX Works Ltd., Radix Publishing Ltd., Radix Foundation, or Radix DAO LLC.",
+            "For any privacy inquiry, data access request, or deletion request, contact the maintainer directly at radixgenkipool@gmail.com."
+          ]
+        },
+        {
+          "id": "data-we-collect",
+          "title": "2. Information We Process & Legal Basis",
+          "paragraphs": [
+            "We practice strict data minimization. Depending on which features you choose to use, the Portal processes the following limited categories of data:"
+          ],
+          "bullets": [
+            "Wallet Authentication Data (when you connect Radix Wallet): Public Radix identity address (identity_...), persona label, selected public account addresses (account_...), account labels, appearance IDs, and active network (Mainnet or Stokenet). Stored in our Supabase PostgreSQL database (wallet_sessions table, protected by Row Level Security) and inside a signed HttpOnly session cookie (radix-session) to maintain your authenticated session. Single-use cryptographic ROLA challenges are stored in auth_challenges and expire after 5 minutes.",
+            "Support & Contact Form Submissions: When you submit the Support form or the Institutional Pilot form, we process the email address, topic, optional context/URL, and message you provide, solely to read and reply to your inquiry via Resend to radixgenkipool@gmail.com.",
+            "Security & Rate-Limiting Metadata: Public API endpoints (/api/mcp, /api/auth/*, /api/ret/*, /api/sign/*, /api/olympia/*, contact actions) process your IP address transiently in memory and in Upstash Redis fixed-window counters (keys shaped rl:<policy>:<ip>:<windowStart>) to prevent abuse and denial-of-service attacks. Counters expire automatically after each window (1 minute for API endpoints; 1 hour for email forms).",
+            "Locale Detection Headers: When you visit the root URL without a language prefix, our Next.js proxy reads your lang cookie, Accept-Language header, and platform country header (cf-ipcountry or x-vercel-ip-country) transiently in memory solely to redirect you to /en or /es. This information is not stored.",
+            "Aggregated Usage & Performance Metrics: We use Vercel Web Analytics, Vercel Speed Insights, and Cloudflare Web Analytics to measure aggregate page views and Core Web Vitals performance without cross-site advertising tracking."
+          ]
+        },
+        {
+          "id": "cookies",
+          "title": "3. First-Party Cookies We Use",
+          "paragraphs": [
+            "The Portal uses only strictly necessary functional and session cookies. We do not set third-party advertising cookies."
+          ],
+          "table": {
+            "headers": [
+              "Cookie",
+              "Purpose",
+              "Security & Duration"
+            ],
+            "rows": [
+              [
+                "radix-session",
+                "Stores a signed HS256 JWT containing your public Radix identity, persona label, and shared public account addresses for Mainnet/Stokenet.",
+                "HttpOnly, SameSite=Lax, Secure (production); up to 180 days rolling (renewed after 24h of use); cleared immediately on Disconnect."
+              ],
+              [
+                "theme",
+                "Remembers your selected visual theme (Radix Light/Dark, Gold Light/Dark, Radix Original Light/Dark) to prevent flash on load.",
+                "First-party, SameSite=Lax; 1 year (31,536,000s)."
+              ],
+              [
+                "lang",
+                "Remembers your chosen interface language (en or es) for automatic locale routing.",
+                "First-party; persistent preference."
+              ],
+              [
+                "client-tz",
+                "Stores your browser's IANA timezone (e.g. Europe/Madrid) to format timestamps consistently between server and client.",
+                "First-party; 1 year (31,536,000s)."
+              ],
+              [
+                "radix_active_network",
+                "Remembers whether you are viewing Mainnet or Stokenet.",
+                "First-party; persistent preference."
+              ]
+            ]
+          }
+        },
+        {
+          "id": "local-storage",
+          "title": "4. Browser-Only Storage (localStorage & IndexedDB)",
+          "paragraphs": [
+            "Several productivity and privacy-sensitive features store data exclusively on your own device. This data is never transmitted to or stored on Radix Community servers:"
+          ],
+          "bullets": [
+            "My Address Book (localStorage): Custom names, categories, and notes you assign to Radix addresses remain strictly in your browser.",
+            "Wallet & Dashboard UI State (localStorage): Wallet modal section order/visibility, pinned sidebar preference, last selected staking account, and local hydration caches for validator/epoch reward snapshots.",
+            "Developer Console & Docs (localStorage): Saved transaction manifests, atomic swap drafts, playground state, local documentation drafts, and Radix Invaders local high scores.",
+            "Radix Seal Encrypted Containers & Secure Chat Attachments (IndexedDB): Encrypted .radixseal.enc file chunks and chat attachments are stored locally in IndexedDB on your device and automatically purged after 24 hours. Peer-to-peer file transfers occur directly between browsers via WebRTC in RAM."
+          ]
+        },
+        {
+          "id": "blockchain",
+          "title": "5. Public Blockchain & Immutable Ledger Data",
+          "paragraphs": [
+            "Radix DLT is a public, decentralized ledger. Any transaction you sign and submit through your Radix Wallet—including transfers, staking, governance votes, token creation, or on-ledger Radix Seal proofs—is permanently recorded on the public Radix network.",
+            "For Radix Seal on-ledger proofs, only irreversible BLAKE2b-256 cryptographic hashes, public Radix addresses, and consensus timestamps are written on-chain—never file contents or personal names. Because blockchain ledgers are immutable and decentralized, Radix Community cannot alter, hide, or erase data recorded on the Radix network."
+          ]
+        },
+        {
+          "id": "third-parties",
+          "title": "6. Third-Party Infrastructure & Subprocessors",
+          "paragraphs": [
+            "To operate reliably, the Portal connects to the following verified infrastructure and external services, each governed by its own privacy policy:"
+          ],
+          "table": {
+            "headers": [
+              "Service",
+              "Role in Radix Community",
+              "Data Involved"
+            ],
+            "rows": [
+              [
+                "Vercel (Hosting, Analytics, Speed Insights)",
+                "Application hosting, serverless execution, and aggregated page/Web Vitals metrics.",
+                "Standard HTTP request logs, anonymized aggregate traffic and performance metrics."
+              ],
+              [
+                "Cloudflare Web Analytics",
+                "Cookie-free aggregated traffic analytics (static.cloudflareinsights.com).",
+                "Aggregated page view and performance metrics without advertising profiles."
+              ],
+              [
+                "Supabase (PostgreSQL & Realtime)",
+                "Server-side wallet_sessions & auth_challenges tables; ephemeral WebRTC signaling channels for P2P Seal/Chat.",
+                "Public Radix identity/account addresses, 5-minute ROLA nonces, ephemeral WebRTC SDP/ICE signaling."
+              ],
+              [
+                "Upstash Redis",
+                "Shared cache for public Radix network data and per-IP fixed-window rate limiting.",
+                "Public on-chain caches; transient IP rate-limit counters (1 min to 1 hour TTL)."
+              ],
+              [
+                "Resend",
+                "Transactional email delivery for Support and Institutional Pilot forms.",
+                "Email address and message content voluntarily submitted in contact forms."
+              ],
+              [
+                "Radix Babylon Gateway API",
+                "Reads public ledger state, transactions, accounts, resources, and validators (mainnet.radixdlt.com / stokenet.radixdlt.com).",
+                "Public Radix addresses and transaction hashes queried by the user."
+              ],
+              [
+                "RFC 3161 TSA (freetsa.org / DigiCert anchors)",
+                "Optional cryptographic timestamping for off-ledger Radix Seal signatures.",
+                "Only a cryptographic hash of the signature—never the original document."
+              ],
+              [
+                "Google STUN & metered.ca TURN",
+                "WebRTC NAT traversal for peer-to-peer Radix Seal file transfers and secure chat.",
+                "Network connection metadata (IP/ICE candidates) needed to establish encrypted WebRTC channels."
+              ],
+              [
+                "Alchemy Pay (ramp.alchemypay.org)",
+                "Optional embedded iframe on the Buy XRD flow for purchasing XRD with fiat.",
+                "Controlled directly by Alchemy Pay inside its iframe (including KYC, payment, and optional camera/microphone permissions)."
+              ],
+              [
+                "CoinGecko & Google Fonts",
+                "Server-side XRD market price lookups (CoinGecko) and Inter webfont delivery (Google Fonts).",
+                "Server-side price requests (no user PII); standard font asset requests."
+              ]
+            ]
+          }
+        },
+        {
+          "id": "retention-security",
+          "title": "7. Data Retention & Security Measures",
+          "paragraphs": [
+            "We retain server-side data only for as long as necessary for its stated purpose:"
+          ],
+          "bullets": [
+            "ROLA auth_challenges expire after 5 minutes.",
+            "Rate-limit counters in Upstash Redis expire automatically after 1 minute (API) or 1 hour (contact forms).",
+            "Radix Seal IndexedDB files expire automatically on your device after 24 hours.",
+            "Wallet session cookies (radix-session) expire after 180 days of inactivity or immediately upon Disconnect.",
+            "Supabase wallet_sessions rows persist while active so multi-network metadata remains consistent, and can be deleted upon request.",
+            "Security controls implemented in the Portal include strict Content-Security-Policy (CSP), HSTS (Strict-Transport-Security), X-Frame-Options: DENY, Referrer-Policy: strict-origin-when-cross-origin, Supabase Row Level Security (RLS), HttpOnly/SameSite/Secure session cookies, and Zod schema validation on server inputs."
+          ]
+        },
+        {
+          "id": "your-rights",
+          "title": "8. Your Privacy Rights & How to Exercise Them",
+          "paragraphs": [
+            "Depending on your jurisdiction (including the EU/EEA under GDPR, the UK GDPR, and California under CCPA/CPRA), you have the right to request access to, correction of, portability of, or deletion of personal data we hold about you, as well as the right to object to or restrict certain processing and to lodge a complaint with your local data protection authority.",
+            "You can immediately exercise most controls yourself: disconnect your Radix Wallet to clear radix-session, or clear site cookies, localStorage, and IndexedDB in your browser settings.",
+            "To request deletion of a wallet_sessions database record or past email correspondence, email radixgenkipool@gmail.com with your public Radix identity address (identity_...) or the email address used. Please note that public blockchain transactions on the Radix ledger cannot be erased."
+          ]
+        },
+        {
+          "id": "children-changes",
+          "title": "9. Children's Privacy & Policy Updates",
+          "paragraphs": [
+            "This Portal is not directed to individuals under 16 years of age, and we do not knowingly collect personal data from children.",
+            "We may update this Privacy Policy whenever the Portal's architecture, cookies, or third-party integrations change. The \"Last updated\" date at the top reflects the latest verified revision, and all code changes are publicly auditable in our GitHub history."
+          ]
+        }
+      ]
+    },
+    "terms": {
+      "badge": "Legal Agreement & Open-Source Terms",
+      "heroBrand": "Terms of",
+      "heroTitle": "Service",
+      "heroSubtitle": "Clear, transparent terms governing your use of the Radix Community portal, Developer Console, Radix Seal, MCP server, and open-source software.",
+      "summaryCards": [
+        {
+          "title": "Independent Community Portal",
+          "body": "Built by GenkiPool & contributors for the Radix ecosystem. Not operated or endorsed by RDX Works or Radix Foundation."
+        },
+        {
+          "title": "Strictly Non-Custodial",
+          "body": "You retain full custody of your keys and assets. Every blockchain transaction is reviewed and signed only in your Radix Wallet."
+        },
+        {
+          "title": "Informational Only — Not Advice",
+          "body": "Prices, staking metrics, governance views, and guides are informational and never constitute financial, tax, or legal advice."
+        },
+        {
+          "title": "AGPL-3.0 Open Source",
+          "body": "Source code is publicly available under GNU AGPL-3.0. Software and hosted services are provided \"as is\" without warranty."
+        }
+      ],
+      "sections": [
+        {
+          "id": "acceptance",
+          "title": "1. Acceptance & Independent Status",
+          "paragraphs": [
+            "By accessing or using Radix Community at https://radix-community.genkipool.com (the \"Portal\"), including its web interface, Developer Console, Radix Seal tools, and API/MCP endpoints, you agree to these Terms of Service and our Privacy Policy.",
+            "Radix Community is an independent, community-developed open-source project maintained by GenkiPool and contributors. It is not officially operated, sponsored, endorsed, or guaranteed by RDX Works Ltd., Radix Publishing Ltd., Radix Foundation, or Radix DAO LLC. References to \"Radix\", \"Radix DLT\", \"Scrypto\", \"Cerberus\", and \"XRD\" are descriptive references to the public Radix network and remain the property of their respective owners."
+          ]
+        },
+        {
+          "id": "non-custodial",
+          "title": "2. Non-Custodial Nature & User Responsibility",
+          "paragraphs": [
+            "The Portal is strictly non-custodial. We never generate, store, transmit, or have access to your private keys, recovery phrases, or wallet PINs, and we cannot freeze, reverse, or recover digital assets.",
+            "Every on-chain action—such as staking, unstaking, token transfers, governance signaling, manifest execution, or minting Radix Seal proofs—must be explicitly reviewed and approved by you inside your own Radix Wallet. Blockchain transactions are irreversible once committed to the Radix ledger. You are solely responsible for verifying transaction manifests, destination addresses, token amounts, and network selection (Mainnet vs. Stokenet) before signing."
+          ]
+        },
+        {
+          "id": "no-advice",
+          "title": "3. No Financial, Investment, Tax, or Legal Advice",
+          "paragraphs": [
+            "All market prices (sourced from CoinGecko), validator fees, APY estimates, staking calculators, explorer statistics, Olympia historical archive data, governance summaries, blog posts, and educational materials on the Portal are provided for general informational and educational purposes only.",
+            "Nothing on the Portal constitutes financial, investment, trading, tax, or legal advice, nor a recommendation or solicitation to buy, sell, stake, or hold XRD or any other digital asset. Digital assets carry substantial market, technical, and regulatory risks."
+          ]
+        },
+        {
+          "id": "tools-and-apis",
+          "title": "4. Developer Console, MCP Server & Fair-Use Limits",
+          "paragraphs": [
+            "The Portal provides technical utilities including transaction manifest builders, SBOR encoders/decoders, Radix Engine Toolkit (/api/ret/*) helpers, Olympia archive queries, and an AI Model Context Protocol server (/api/mcp).",
+            "To protect shared infrastructure, automated and interactive requests are subject to per-IP rate limits (including 300 req/min for /api/mcp and Olympia reads, 120 req/min for signing/verification, 60 req/min for RET engine and historical account snapshots, 30 req/min for protocol votes, 20 req/min for auth, 10 req/min for cache refreshes, and 5 req/hour for contact forms). You agree not to circumvent rate limits, launch denial-of-service traffic, scrape abusively, or interfere with the availability of the Portal."
+          ]
+        },
+        {
+          "id": "radix-seal",
+          "title": "5. Radix Seal (Signing, Encryption & Secure Chat)",
+          "paragraphs": [
+            "Radix Seal provides client-side cryptographic hashing (BLAKE2b-256), document signing (on-ledger or off-ledger with optional RFC 3161 timestamps), local file encryption (.radixseal.enc), and peer-to-peer encrypted chat/transfer.",
+            "While these tools produce verifiable cryptographic evidence of integrity and wallet authorship, the legal recognition and admissibility of electronic signatures vary by jurisdiction and use case. Radix Community does not provide legal certification or act as a qualified trust service provider (eIDAS QTSP).",
+            "Because files and encryption keys never leave your device, you are solely responsible for backing up your original documents, signed proofs, and encryption keys/passphrases. Locally cached IndexedDB containers automatically expire after 24 hours and cannot be recovered by us."
+          ]
+        },
+        {
+          "id": "third-party-services",
+          "title": "6. Third-Party Services, Ramps & Ecosystem Links",
+          "paragraphs": [
+            "The Portal integrates or links to independent third-party services—including Alchemy Pay (Buy XRD fiat on-ramp), KuCoin, Astrolescent, Radix Wallet (iOS/Android/Chrome), external dApps, games, Radix Wiki, GitHub, Discord, Telegram, X, and YouTube.",
+            "We do not control, audit, or guarantee third-party websites, smart contracts, exchanges, or payment processors. When you use Alchemy Pay or any external dApp/exchange, your interaction is governed exclusively by that third party's terms of service, privacy policy, fees, and KYC/AML procedures. Radix Community is never a party to your fiat or crypto transactions."
+          ]
+        },
+        {
+          "id": "acceptable-use",
+          "title": "7. Acceptable Use & Community Conduct",
+          "paragraphs": [
+            "When using the Portal, Forum, Support forms, or public APIs, you agree not to:"
+          ],
+          "bullets": [
+            "Engage in phishing, impersonation, scams, malware distribution, or solicitation of wallet recovery phrases.",
+            "Violate applicable laws, sanctions, or third-party intellectual property rights.",
+            "Attempt unauthorized access to server infrastructure, databases, or other users' sessions.",
+            "Submit spam, automated form floods, or abusive/harassing content."
+          ]
+        },
+        {
+          "id": "open-source",
+          "title": "8. Open-Source License (AGPL-3.0) & Intellectual Property",
+          "paragraphs": [
+            "The Portal's source code is publicly published at https://github.com/genkipool/Radix_Community and licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). You are free to inspect, fork, modify, and redistribute the code strictly in accordance with the AGPL-3.0 license terms (including making modified network server source code available under AGPL-3.0).",
+            "Third-party trademarks, logos, and open-source libraries remain the property of their respective owners and are used under their respective licenses."
+          ]
+        },
+        {
+          "id": "disclaimer-liability",
+          "title": "9. Disclaimer of Warranties & Limitation of Liability",
+          "paragraphs": [
+            "In accordance with Sections 15 and 16 of the GNU AGPL-3.0 license and to the maximum extent permitted by applicable law, the Portal and all of its tools, APIs, and content are provided \"AS IS\" and \"AS AVAILABLE\", without warranties of any kind—whether express, implied, or statutory—including warranties of merchantability, fitness for a particular purpose, accuracy, uninterrupted uptime, or non-infringement.",
+            "To the fullest extent permitted by law, GenkiPool and the Radix Community contributors shall not be liable for any direct, indirect, incidental, special, consequential, or punitive damages—including loss of funds, digital assets, staking rewards, keys, files, profits, or data—arising from your use of or inability to use the Portal, third-party services, or the Radix network."
+          ]
+        },
+        {
+          "id": "changes-contact",
+          "title": "10. Changes to These Terms & Contact",
+          "paragraphs": [
+            "We may modify these Terms of Service to reflect new features, legal requirements, or infrastructure changes. Updated terms take effect when published on this page with an updated \"Last updated\" date. Continued use of the Portal after changes are posted constitutes acceptance of the revised terms.",
+            "Questions about these Terms can be sent to radixgenkipool@gmail.com or submitted through our Support Center."
+          ]
+        }
+      ]
+    }
+  }
+}

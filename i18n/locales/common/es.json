@@ -178,6 +178,9 @@
     "about_us": "Sobre Nosotros",
     "popup_about_us_desc": "Descubre nuestra misión, visión y equipo",
     "radix_dao": "Radix DAO",
+    "support": "Soporte",
+    "privacy": "Política de Privacidad",
+    "terms": "Términos de Servicio",
     "popup_about_radix_dao_desc": "DAO LLC en Islas Marshall, PDFs firmados, verificación on-chain y avisos",
     "wallet_save_contact": "Guardar en la agenda",
     "wallet_saved_contact": "Ya está en tu agenda",
@@ -230,6 +233,7 @@
   "footer": {
     "desc": "La única infraestructura DLT Layer-1 diseñada desde cero para el sistema financiero global. ROA, Cerberus y Scrypto resuelven el Trilema Cripto.",
     "copyright": "© 2026 GenkiPool. Desarrollado por la comunidad para el ecosistema Radix.",
+    "support": "Soporte",
     "privacy": "Política de Privacidad",
     "terms": "Términos de Servicio",
     "users": {
