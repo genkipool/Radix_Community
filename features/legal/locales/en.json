@@ -46,7 +46,7 @@
         "terms": "Terms of Service"
       },
       "verifiedBadge": "Verified against live codebase",
-      "operatorNote": "Operated by GenkiPool & open-source contributors (AGPL-3.0) · Independent community portal",
+      "operatorNote": "Independent open-source web portal (AGPL-3.0) · https://radix-community.genkipool.com",
       "backToTop": "Back to top",
       "questionsTitle": "Questions about this document?",
       "questionsBody": "If you need clarification, want to exercise a privacy right, or found an inaccuracy, reach out directly through our Support Center or email us.",
@@ -57,10 +57,10 @@
       "badge": "Help & Community Support",
       "heroBrand": "Support",
       "heroTitle": "Center",
-      "heroSubtitle": "Verified guides, official community channels, security reporting, and direct contact with the Radix Community maintainers.",
+      "heroSubtitle": "Verified guides, direct support channels, responsible security disclosure, and contact for https://radix-community.genkipool.com.",
       "scamAlert": {
-        "title": "Security reminder: We will never ask for your seed phrase",
-        "body": "Radix Community and GenkiPool maintainers will never ask for your 24-word recovery phrase, private keys, wallet PIN, or ask you to send XRD to \"verify\", \"sync\", or \"unlock\" an account. All actions are signed strictly inside your own Radix Wallet."
+        "title": "Security reminder: Never share your seed phrase",
+        "body": "Nobody from https://radix-community.genkipool.com will ever ask for your 24-word recovery phrase, private keys, wallet PIN, or ask you to send XRD to \"verify\", \"sync\", or \"unlock\" an account. All actions are signed strictly inside your own Radix Wallet."
       },
       "quickStats": [
         {
@@ -86,8 +86,8 @@
         {
           "id": "email",
           "badge": "Direct",
-          "title": "Maintainer Email",
-          "description": "Reach GenkiPool directly for portal issues, privacy/data deletion requests, institutional pilots, or responsible security disclosures.",
+          "title": "Support Email",
+          "description": "Direct email contact for https://radix-community.genkipool.com issues, privacy or data deletion requests, institutional pilots, or responsible security disclosures.",
           "actionLabel": "radixgenkipool@gmail.com",
           "href": "mailto:radixgenkipool@gmail.com",
           "external": false
@@ -96,7 +96,7 @@
           "id": "github",
           "badge": "Open Source",
           "title": "GitHub Issues & PRs",
-          "description": "Report bugs, request features, inspect our public codebase, or submit a pull request to the Radix Community repository.",
+          "description": "Report bugs, request features, inspect the public codebase, or submit a pull request to the site repository.",
           "actionLabel": "Open GitHub repository",
           "href": "https://github.com/genkipool/Radix_Community/issues",
           "external": true
@@ -113,8 +113,8 @@
         {
           "id": "telegram",
           "badge": "Direct Support",
-          "title": "GenkiPool Support Telegram",
-          "description": "Direct support channel for Radix Community & Web3 Console tools, bug follow-ups, and technical assistance.",
+          "title": "Support Telegram",
+          "description": "Direct Telegram channel for https://radix-community.genkipool.com and Web3 Console tools, bug follow-ups, and technical assistance.",
           "actionLabel": "t.me/radix_genkipool",
           "href": "https://t.me/radix_genkipool",
           "external": true
@@ -202,7 +202,7 @@
         {
           "category": "general",
           "question": "Is this the official RDX Works / Radix Foundation website?",
-          "answer": "No. Radix Community (radix-community.genkipool.com) is an independent, open-source community portal developed and maintained by GenkiPool and contributors under the AGPL-3.0 license. It is not officially operated or endorsed by RDX Works Ltd., Radix Publishing Ltd., or Radix Foundation."
+          "answer": "No. https://radix-community.genkipool.com is an independent, open-source web portal published under the AGPL-3.0 license. It is not officially operated or endorsed by RDX Works Ltd., Radix Publishing Ltd., or Radix Foundation."
         },
         {
           "category": "general",
@@ -212,7 +212,7 @@
       ],
       "security": {
         "title": "Responsible Security Disclosure",
-        "body": "If you discover a security vulnerability in Radix Community (authentication, API endpoints, XSS/CSP, Radix Seal cryptography, or server configuration), please report it privately to radixgenkipool@gmail.com before opening a public issue so we can investigate and patch it promptly.",
+        "body": "If you discover a security vulnerability on https://radix-community.genkipool.com (authentication, API endpoints, XSS/CSP, Radix Seal cryptography, or server configuration), please report it privately to radixgenkipool@gmail.com before opening a public issue so it can be investigated and patched promptly.",
         "checklist": [
           "Include steps to reproduce, affected URL or API route, and potential impact.",
           "Do not test against other users' sessions or attempt denial-of-service floods.",
@@ -241,7 +241,7 @@
         "submit": "Send message",
         "sending": "Sending...",
         "successTitle": "Message sent",
-        "successBody": "Thank you. Your support request has been delivered to our team at radixgenkipool@gmail.com.",
+        "successBody": "Thank you. Your support request has been delivered to radixgenkipool@gmail.com.",
         "sendAnother": "Send another message",
         "errors": {
           "errorInvalidInput": "Please enter a valid email address and a message between 10 and 2000 characters.",
@@ -284,9 +284,9 @@
           "id": "controller",
           "title": "1. Who Operates This Site & Scope",
           "paragraphs": [
-            "This Privacy Policy applies to the Radix Community web portal accessible at https://radix-community.genkipool.com (the \"Portal\"), including its public web pages, Developer Console, Radix Seal tools, and API/MCP endpoints.",
-            "The Portal is an independent, open-source community project developed and maintained by GenkiPool and community contributors under the GNU Affero General Public License v3.0 (AGPL-3.0). It is not operated by RDX Works Ltd., Radix Publishing Ltd., Radix Foundation, or Radix DAO LLC.",
-            "For any privacy inquiry, data access request, or deletion request, contact the maintainer directly at radixgenkipool@gmail.com."
+            "This Privacy Policy applies exclusively to the web portal accessible at https://radix-community.genkipool.com (the \"Portal\"), including its public web pages, Developer Console, Radix Seal tools, and API/MCP endpoints.",
+            "The Portal is an independent, open-source project published under the GNU Affero General Public License v3.0 (AGPL-3.0). It is not operated by RDX Works Ltd., Radix Publishing Ltd., Radix Foundation, or Radix DAO LLC.",
+            "For any privacy inquiry, data access request, or deletion request regarding https://radix-community.genkipool.com, contact radixgenkipool@gmail.com."
           ]
         },
         {
@@ -472,8 +472,8 @@
       "heroSubtitle": "Clear, transparent terms governing your use of the Radix Community portal, Developer Console, Radix Seal, MCP server, and open-source software.",
       "summaryCards": [
         {
-          "title": "Independent Community Portal",
-          "body": "Built by GenkiPool & contributors for the Radix ecosystem. Not operated or endorsed by RDX Works or Radix Foundation."
+          "title": "Independent Web Portal",
+          "body": "Independent open-source site at https://radix-community.genkipool.com. Not operated or endorsed by RDX Works or Radix Foundation."
         },
         {
           "title": "Strictly Non-Custodial",
@@ -493,8 +493,8 @@
           "id": "acceptance",
           "title": "1. Acceptance & Independent Status",
           "paragraphs": [
-            "By accessing or using Radix Community at https://radix-community.genkipool.com (the \"Portal\"), including its web interface, Developer Console, Radix Seal tools, and API/MCP endpoints, you agree to these Terms of Service and our Privacy Policy.",
-            "Radix Community is an independent, community-developed open-source project maintained by GenkiPool and contributors. It is not officially operated, sponsored, endorsed, or guaranteed by RDX Works Ltd., Radix Publishing Ltd., Radix Foundation, or Radix DAO LLC. References to \"Radix\", \"Radix DLT\", \"Scrypto\", \"Cerberus\", and \"XRD\" are descriptive references to the public Radix network and remain the property of their respective owners."
+            "By accessing or using https://radix-community.genkipool.com (the \"Portal\"), including its web interface, Developer Console, Radix Seal tools, and API/MCP endpoints, you agree to these Terms of Service and our Privacy Policy.",
+            "https://radix-community.genkipool.com is an independent, open-source web portal for the Radix ecosystem. It is not officially operated, sponsored, endorsed, or guaranteed by RDX Works Ltd., Radix Publishing Ltd., Radix Foundation, or Radix DAO LLC. References to \"Radix\", \"Radix DLT\", \"Scrypto\", \"Cerberus\", and \"XRD\" are descriptive references to the public Radix network and remain the property of their respective owners."
           ]
         },
         {
@@ -564,7 +564,7 @@
           "title": "9. Disclaimer of Warranties & Limitation of Liability",
           "paragraphs": [
             "In accordance with Sections 15 and 16 of the GNU AGPL-3.0 license and to the maximum extent permitted by applicable law, the Portal and all of its tools, APIs, and content are provided \"AS IS\" and \"AS AVAILABLE\", without warranties of any kind—whether express, implied, or statutory—including warranties of merchantability, fitness for a particular purpose, accuracy, uninterrupted uptime, or non-infringement.",
-            "To the fullest extent permitted by law, GenkiPool and the Radix Community contributors shall not be liable for any direct, indirect, incidental, special, consequential, or punitive damages—including loss of funds, digital assets, staking rewards, keys, files, profits, or data—arising from your use of or inability to use the Portal, third-party services, or the Radix network."
+            "To the fullest extent permitted by law, the operator and contributors of https://radix-community.genkipool.com shall not be liable for any direct, indirect, incidental, special, consequential, or punitive damages—including loss of funds, digital assets, staking rewards, keys, files, profits, or data—arising from your use of or inability to use the Portal, third-party services, or the Radix network."
           ]
         },
         {
